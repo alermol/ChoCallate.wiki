@@ -14,7 +14,7 @@ These standard Nextflow reports are written directly into `outdir`:
 
 Consensus outputs are named `consensus.*` and are published according to your output settings.
 
-### `output.type: "sample"` + `output.format: "bcf"` (default)
+`output.type: "sample"` + `output.format: "bcf"` (default)
 
 One consensus BCF per sample:
 
@@ -28,7 +28,7 @@ One consensus BCF per sample:
     └── ...
 ```
 
-### `output.type: "sample"` + `output.format: "vcf"`
+`output.type: "sample"` + `output.format: "vcf"`
 
 One consensus BCF per sample:
 
@@ -42,7 +42,7 @@ One consensus BCF per sample:
     └── ...
 ```
 
-### `output.type: "single"` + `output.format: "bcf"`
+`output.type: "single"` + `output.format: "bcf"`
 
 A single merged BCF for all samples:
 
@@ -51,7 +51,7 @@ A single merged BCF for all samples:
 └── consensus.bcf
 ```
 
-### `output.type: "single"` + `output.format: "vcf"`
+`output.type: "single"` + `output.format: "vcf"`
 
 A single merged VCF (bgzipped) for all samples:
 
