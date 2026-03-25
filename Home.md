@@ -1,6 +1,4 @@
-# ChoCallate
-
-ChoCallate (Chorus of Callers) is a [Nextflow](https://www.nextflow.io/) pipeline for consensus-based variant calling. It combines results from multiple variant callers and applies configurable consensus rules to produce high-confidence SNVs and indels.
+[ChoCallate](https://github.com/alermol/ChoCallate) (Chorus of Callers) is a [Nextflow](https://www.nextflow.io/) pipeline for consensus-based variant calling. It combines results from multiple variant callers and applies configurable consensus rules to produce high-confidence SNVs and indels.
 
 ## What you provide
 
