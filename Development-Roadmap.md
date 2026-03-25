@@ -1,1 +1,6 @@
-- [ ] Add Containerized Solution (Docker) 
+- [ ] Add containerized solution (Docker)
+- [ ] Add new germline variant callers
+  - [ ] Strelka2
+  - [ ] Mutect2
+  - [ ] LoFreq
+  - [ ] MuSE
