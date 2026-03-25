@@ -1,5 +1,3 @@
-# Installation
-
 ChoCallate is tested on Linux. macOS and Windows are not currently tested.
 
 ## Requirements
