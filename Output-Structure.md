@@ -1,5 +1,3 @@
-# Output Structure
-
 ChoCallate writes its *published* outputs into the directory specified by `outdir` (default: `ChoCallate_output`). The exact files present depend on `output.type` and `output.format`.
 
 ## Top-level files (always in `outdir`)
