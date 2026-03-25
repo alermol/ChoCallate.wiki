@@ -4,7 +4,6 @@
 
 - **Reads**: FASTQs, or a pre-aligned BAM (if you provide a BAM, read mapping is skipped)
 - **Reference genome**: FASTA (plus any indexes required by the selected tools)
-- **Samplesheet**: TSV with paths to input reads
 
 ## What you get
 
