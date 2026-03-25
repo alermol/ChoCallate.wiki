@@ -17,7 +17,17 @@ cp ChoCallate/assets/templates/config.yaml my_run.yaml
 | `cons_threshold` | yes | Minimum number of callers that must agree for a variant to be included in consensus. Must be \(1..N\) where \(N =\) number of `callers`. |
 | `outdir` | recommended | Output directory (default in template: `ChoCallate_output`). |
 
-3) Run:
+3) Edit additional parameters depending on data you have
+
+| Key | Default (template) | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `input_format` | `"fastq"` | `"fastq"`, `"bam"` | Describes what `samples_tsv` contains. |
+| `reads_type` | `"pe"` | `"pe"`, `"se"`, `"mx"` | `"mx"` is only supported with Bowtie2. |
+| `custom_bed` | `null` | path | Restrict coverage/calling to these intervals. |
+| `ploidy` | `2` | integer | Affects which callers are valid (see below). |
+| `callers` | `"bcftools,gatk,freebayes,snver,vardict"` | comma-separated list | Supported: `bcftools`, `gatk`, `freebayes`, `snver`, `vardict`. |
+
+4) Run:
 
 ```
 nextflow run main.nf -params-file my_run.yaml
@@ -34,17 +44,6 @@ nextflow run main.nf -params-file my_run.yaml
   - `sample_id <TAB> bam_path`
 
 **It is strogly recommended to use absoule paths**
-
-
-# Common settings (in the YAML file)
-
-| Key | Default (template) | Allowed values | Notes |
-| --- | --- | --- | --- |
-| `input_format` | `"fastq"` | `"fastq"`, `"bam"` | Describes what `samples_tsv` contains. |
-| `reads_type` | `"pe"` | `"pe"`, `"se"`, `"mx"` | `"mx"` is only supported with Bowtie2. |
-| `custom_bed` | `null` | path | Restrict coverage/calling to these intervals. |
-| `ploidy` | `2` | integer | Affects which callers are valid (see below). |
-| `callers` | `"bcftools,gatk,freebayes,snver,vardict"` | comma-separated list | Supported: `bcftools`, `gatk`, `freebayes`, `snver`, `vardict`. |
 
 # Ploidy vs callers (validation rules)
 
