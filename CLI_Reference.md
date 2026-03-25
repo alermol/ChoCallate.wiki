@@ -47,7 +47,7 @@ nextflow run main.nf -params-file my_run.yaml
 
 # Ploidy vs callers (validation rules)
 
-- If `ploidy: 2`, allowed callers are: `bcftools,gatk,freebayes,snver,vardict`
+- If `ploidy = 2`, allowed callers are: `bcftools,gatk,freebayes,snver,vardict`
 - If `ploidy > 2`, allowed callers are: `gatk,freebayes,snver`
 
 If you set `ploidy` to a non-diploid value, make sure to also update `callers` accordingly.
