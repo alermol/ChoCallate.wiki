@@ -60,6 +60,22 @@ If you set `ploidy` to a non-diploid value, make sure to also update `callers` a
 
 CPU/forks and `extra_args` for each mapper are configured under `bam_preparation.mapping.*` in the same YAML file.
 
+
+# Reference Genome Index
+
+When running ChoCallate, the reference genome index files are automatically searched for in the same directory as the reference genome FASTA file you specify.
+
+- Place your reference genome file (e.g., `genome.fa` or `genome.fa.gz`) in a directory.
+- Required index files (such as Bowtie2, BWA, or Minimap2 indices) should also be present in this same directory.
+- ChoCallate will look for index files matching the reference genome filename.
+
+```
+/data/reference/
+├── genome.fa.gz
+└── genome.fa.gz.[tool-specific extensions]
+```
+
+
 # Output
 
 | Key | Default (template) | Allowed values |
