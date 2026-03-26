@@ -1,152 +1,138 @@
-ChoCallate is configured primarily via a Nextflow params YAML file (recommended). Use `ChoCallate/assets/templates/config.yaml` as the template for each run.
+ChoCallate is configured via a Nextflow params YAML file. Use `ChoCallate/assets/templates/config.yaml` as the authoritative template.
 
-# Quick start (recommended)
+## Quick start
 
-1) Copy the template:
+Copy the template:
 
 ```
 cp ChoCallate/assets/templates/config.yaml my_run.yaml
 ```
 
-2) Edit `my_run.yaml` and set at least:
+Edit `my_run.yaml` and set at least:
 
-| Key | Required | Description |
-| --- | --- | --- |
-| `samples_tsv` | yes | TSV describing input samples (see below). |
-| `reference_genome` | yes | Reference genome FASTA (plain or bgzip-compressed). |
-| `cons_threshold` | yes | Minimum number of callers that must agree for a variant to be included in consensus. Must be \(1..N\) where \(N =\) number of `callers`. |
-| `outdir` | recommended | Output directory (default in template: `ChoCallate_output`). |
 
-3) Edit additional parameters depending on data you have
+| Parameter (YAML key path) | Required | Description                                                                                                                              |
+| ------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `input.samples_tsv`       | yes      | TSV describing input samples (see below).                                                                                                |
+| `input.reference_genome`  | yes      | Reference genome FASTA (plain or bgzip-compressed).                                                                                      |
+| `consensus.threshold`     | yes      | Minimum number of callers that must agree for a variant to be included in consensus. Must be 1..N where N = number of `calling.callers`. |
 
-| Key | Default (template) | Allowed values | Notes |
-| --- | --- | --- | --- |
-| `input_format` | `"fastq"` | `"fastq"`, `"bam"` | Describes what `samples_tsv` contains. |
-| `reads_type` | `"pe"` | `"pe"`, `"se"`, `"mx"` | `"mx"` is only supported with Bowtie2. |
-| `custom_bed` | `null` | path | Restrict coverage/calling to these intervals. |
-| `ploidy` | `2` | integer | Affects which callers are valid (see below). |
-| `callers` | `"bcftools,gatk,freebayes,snver,vardict"` | comma-separated list | Supported: `bcftools`, `gatk`, `freebayes`, `snver`, `vardict`. |
 
-4) Run:
+Run:
 
 ```
 nextflow run main.nf -params-file my_run.yaml
 ```
 
-# `samples_tsv` format
+## `samples_tsv` format
 
-- If `input_format: "fastq"`:
-  - `reads_type: "pe"`: `sample_id <TAB> R1 <TAB> R2`
-  - `reads_type: "se"`: `sample_id <TAB> R1`
-  - `reads_type: "mx"`: `sample_id <TAB> R1 <TAB> R2 <TAB> U` (supported **only** with `bam_preparation.mapping.mapper: "bowtie2"`)
-
-- If `input_format: "bam"`:
+- If `input.format: "fastq"`:
+  - `input.reads_type: "pe"`: `sample_id <TAB> R1 <TAB> R2`
+  - `input.reads_type: "se"`: `sample_id <TAB> R1`
+  - `input.reads_type: "mx"`: `sample_id <TAB> R1 <TAB> R2 <TAB> U` (supported only with `mapping.mapper: "bowtie2"`)
+- If `input.format: "bam"`:
   - `sample_id <TAB> bam_path`
 
-**It is strogly recommended to use absoule paths**
+It is strongly recommended to use absolute paths.
 
-# Ploidy vs callers (validation rules)
-
-- If `ploidy = 2`, allowed callers are: `bcftools,gatk,freebayes,snver,vardict`
-- If `ploidy > 2`, allowed callers are: `gatk,freebayes,snver`
-
-If you set `ploidy` to a non-diploid value, make sure to also update `callers` accordingly.
-
-# Mapper settings (when `input_format: "fastq"`)
-
-| Key | Default (template) | Allowed values |
-| --- | --- | --- |
-| `bam_preparation.mapping.mapper` | `"bowtie2"` | `"bowtie2"`, `"bwa"`, `"minimap2"` |
-
-CPU/forks and `extra_args` for each mapper are configured under `bam_preparation.mapping.*` in the same YAML file.
+## Core parameters
 
 
-# Reference Genome Index
-
-When running ChoCallate, the reference genome index files are automatically searched for in the same directory as the reference genome FASTA file you specify.
-
-- Place your reference genome file (e.g., `genome.fa` or `genome.fa.gz`) in a directory.
-- Required index files (such as Bowtie2, BWA, or Minimap2 indices) should also be present in this same directory.
-- ChoCallate will look for index files matching the reference genome filename.
-
-```
-/data/reference/
-├── genome.fa.gz
-└── genome.fa.gz.[tool-specific extensions]
-```
+| Parameter (YAML key path) | Default (template)    | Allowed values         | Notes                                                                          |
+| ------------------------- | --------------------- | ---------------------- | ------------------------------------------------------------------------------ |
+| `input.format`            | `"fastq"`             | `"fastq"`, `"bam"`     | Describes what `input.samples_tsv` contains.                                   |
+| `input.reads_type`        | `"pe"`                | `"pe"`, `"se"`, `"mx"` | `"mx"` is supported only with `mapping.mapper: "bowtie2"`.                     |
+| `input.custom_bed`        | `null`                | path                   | Restrict coverage/calling to these intervals (BED).                            |
+| `output.directory`        | `"ChoCallate_output"` | path                   | Output directory for results and Nextflow reports/artifacts.                   |
+| `output.type`             | `"sample"`            | `"single"`, `"sample"` | `sample`: per-sample consensus; `single`: merged consensus across all samples. |
+| `output.format`           | `"bcf"`               | `"bcf"`, `"vcf"`       | If `vcf` and `output.type: single`, a gzipped VCF is produced.                 |
 
 
-# Output
+## Reference genome handling
 
-| Key | Default (template) | Allowed values |
-| --- | --- | --- |
-| `output.type` | `"sample"` | `"single"`, `"sample"` |
-| `output.format` | `"bcf"` | `"bcf"`, `"vcf"` |
 
-`output.type`:
+| Parameter (YAML key path) | Default (template) | Description                                                                                        |
+| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
+| `ref_genome.bgzip`        | `true`             | If true, the pipeline will decompress a bgzip-compressed reference genome before downstream steps. |
 
-- `sample`: one consensus file per sample.
-- `single`: merge all sample consensus outputs into a single file.
 
-# Other parameters available in the template
+Index discovery behavior depends on the chosen mapper (Bowtie2/BWA/Minimap2). Place the mapper index files in the same directiory with the FASTA you provide in `input.reference_genome`.
 
-`ChoCallate/assets/templates/config.yaml` is the authoritative list of supported parameters. This table lists the remaining keys (not already described above) with a general description.
+## Mapping parameters (when `input.format: "fastq"`)
 
-| Parameter (YAML key path) | Description |
-| --- | --- |
-| `reference_preparation.decompress.bgzip` | Whether to decompress the reference before downstream steps. |
-| `reference_preparation.decompress.cpu` | CPU allocation for reference decompression. |
-| `reference_preparation.fai_index.cpu` | CPU allocation for FASTA `.fai` indexing. |
-| `bam_preparation.mapping.forks` | Parallelism (number of mapping jobs in flight). |
-| `bam_preparation.mapping.bowtie2.cpu` | CPU allocation for Bowtie2 mapping. |
-| `bam_preparation.mapping.bowtie2.extra_args` | Extra Bowtie2 command-line arguments. |
-| `bam_preparation.mapping.bwa.cpu` | CPU allocation for BWA mapping. |
-| `bam_preparation.mapping.bwa.extra_args` | Extra BWA command-line arguments. |
-| `bam_preparation.mapping.minimap2.cpu` | CPU allocation for Minimap2 mapping. |
-| `bam_preparation.mapping.minimap2.extra_args` | Extra Minimap2 command-line arguments. |
-| `bam_preparation.filter.cpu` | CPU allocation for BAM filtering. |
-| `bam_preparation.filter.forks` | Parallelism for BAM filtering tasks. |
-| `bam_preparation.filter.min_map_qual` | Minimum mapping quality threshold. |
-| `bam_preparation.filter.samtools.view.extra_args` | Extra `samtools view` arguments for filtering. |
-| `bam_preparation.rm_duplicates.enabled` | Enable/disable duplicate removal. |
-| `bam_preparation.rm_duplicates.cpu` | CPU allocation for duplicate removal. |
-| `bam_preparation.rm_duplicates.forks` | Parallelism for duplicate removal tasks. |
-| `bam_preparation.rm_duplicates.extra_args` | Extra arguments for the duplicate removal tool. |
-| `bam_preparation.left_align_indels.enabled` | Enable/disable indel left-alignment. |
-| `bam_preparation.left_align_indels.cpu` | CPU allocation for indel left-alignment. |
-| `bam_preparation.left_align_indels.forks` | Parallelism for indel left-alignment tasks. |
-| `bam_preparation.left_align_indels.extra_args` | Extra arguments for indel left-alignment. |
-| `coverage.cpu` | CPU allocation for coverage calculation. |
-| `coverage.forks` | Parallelism for coverage tasks. |
-| `coverage.min_coverage` | Minimum coverage threshold used downstream. |
-| `coverage.extra_args.depth` | Extra arguments for coverage depth calculation. |
-| `calling.min_base_quality` | Minimum base quality used by callers (global threshold). |
-| `calling.min_snp_qual` | Minimum variant quality threshold (global). |
-| `calling.bcftools.cpu` | CPU allocation for bcftools. |
-| `calling.bcftools.forks` | Parallelism for bcftools tasks. |
-| `calling.bcftools.extra_args.call` | Extra `bcftools call` arguments. |
-| `calling.bcftools.extra_args.mpileup` | Extra `bcftools mpileup` arguments. |
-| `calling.freebayes.cpu` | CPU allocation for FreeBayes. |
-| `calling.freebayes.forks` | Parallelism for FreeBayes tasks. |
-| `calling.freebayes.extra_args` | Extra FreeBayes arguments. |
-| `calling.gatk.cpu` | CPU allocation for GATK. |
-| `calling.gatk.forks` | Parallelism for GATK tasks. |
-| `calling.gatk.extra_args` | Extra GATK arguments. |
-| `calling.vardict.cpu` | CPU allocation for VarDict. |
-| `calling.vardict.forks` | Parallelism for VarDict tasks. |
-| `calling.vardict.extra_args` | Extra VarDict arguments. |
-| `calling.snver.cpu` | CPU allocation for SNVer. |
-| `calling.snver.forks` | Parallelism for SNVer tasks. |
-| `calling.snver.extra_args` | Extra SNVer arguments. |
-| `consensus.cpu` | CPU allocation for consensus generation. |
-| `consensus.forks` | Parallelism for consensus tasks. |
 
-# Reports and run artifacts
+| Parameter (YAML key path) | Default (template) | Allowed values                     | Notes                         |
+| ------------------------- | ------------------ | ---------------------------------- | ----------------------------- |
+| `mapping.mapper`          | `"bowtie2"`        | `"bowtie2"`, `"bwa"`, `"minimap2"` | Mapper selection.             |
+| `mapping.cpu`             | `10`               | integer                            | Threads used by mapping tool. |
 
-ChoCallate enables standard Nextflow run artifacts (written into `outdir`):
 
-| File | Description |
-| --- | --- |
-| `pipeline_report.html` | Nextflow execution report. |
-| `timeline_report.html` | Nextflow timeline view. |
-| `trace.txt` | Per-process resource usage trace. |
+## BAM filtering
+
+
+| Parameter (YAML key path) | Default (template) | Description                                                |
+| ------------------------- | ------------------ | ---------------------------------------------------------- |
+| `bam_filter.min_map_qual` | `0`                | Minimum mapping quality threshold used by `samtools view`. |
+
+
+## Optional preprocessing steps
+
+
+| Parameter (YAML key path)   | Default (template) | Description                                         |
+| --------------------------- | ------------------ | --------------------------------------------------- |
+| `rmdup.enabled`             | `false`            | If true, remove duplicates (Picard MarkDuplicates). |
+| `left_align_indels.enabled` | `true`             | If true, left-align indels (GATK LeftAlignIndels).  |
+
+
+## Coverage parameters
+
+
+| Parameter (YAML key path) | Default (template) | Description                                                       |
+| ------------------------- | ------------------ | ----------------------------------------------------------------- |
+| `coverage.min_coverage`   | `1`                | Minimum per-base depth for inclusion in the derived coverage BED. |
+
+
+If `input.custom_bed` is set, coverage is restricted to those intervals during coverage BED generation.
+
+## Variant calling parameters
+
+
+| Parameter (YAML key path)  | Default (template)                        | Description                                                                                  |
+| -------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `ploidy`                   | `2`                                       | Ploidy passed to applicable callers.                                                         |
+| `calling.callers`          | `"bcftools,gatk,freebayes,snver,vardict"` | Comma-separated caller list. Supported: `bcftools`, `gatk`, `freebayes`, `snver`, `vardict`. |
+| `calling.cpu`              | `4`                                       | Threads used by calling processes (also drives per-interval splitting via GNU parallel).     |
+| `calling.min_base_quality` | `0`                                       | Minimum base quality threshold (used by callers that support it).                            |
+| `calling.min_snp_qual`     | `0`                                       | Minimum variant QUAL threshold applied via `bcftools filter`.                                |
+
+
+Caller-specific extra args (as in the template):
+
+- `calling.bcftools.call.extra_args`
+- `calling.bcftools.mpileup.extra_args`
+- `calling.freebayes.extra_args`
+- `calling.gatk.extra_args`
+- `calling.snver.extra_args`
+- `calling.vardict.extra_args`
+
+## Consensus parameters
+
+
+| Parameter (YAML key path) | Default (template) | Description                                                                                                              |
+| ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `consensus.threshold`     | `null`             | Required. Minimum number of caller BCFs that must support a variant. It is recommended to be odd in order to avoid ties. |
+| `consensus.cpu`           | `4`                | Threads used by consensus generation and related steps.                                                                  |
+
+
+## Reports and run artifacts
+
+ChoCallate enables standard Nextflow run artifacts written into `output.directory`:
+
+
+| File                   | Description                       |
+| ---------------------- | --------------------------------- |
+| `pipeline_report.html` | Nextflow execution report.        |
+| `timeline_report.html` | Nextflow timeline view.           |
+| `trace.txt`            | Per-process resource usage trace. |
+
+
