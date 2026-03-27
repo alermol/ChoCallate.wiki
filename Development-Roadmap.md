@@ -13,3 +13,4 @@
 - [ ] Intergration of somatic variant calling tools
 - [ ] Improvement of consensus file
   - [ ] Adding information about variants in INFO and FORMAT fields
+- [ ] Improvement to post-processing of variants from individual callers in order to improve accuracy
