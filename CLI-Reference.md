@@ -1,11 +1,11 @@
-ChoCallate is configured via a Nextflow params YAML file. Use `ChoCallate/assets/templates/config.yaml` as the authoritative template.
+ChoCallate is configured via a Nextflow params YAML file. Use `assets/templates/config.yaml`.
 
 ## Quick start
 
 Copy the template:
 
 ```
-cp ChoCallate/assets/templates/config.yaml my_run.yaml
+cp assets/templates/config.yaml my_run.yaml
 ```
 
 Edit `my_run.yaml` and set at least:
@@ -15,7 +15,8 @@ Edit `my_run.yaml` and set at least:
 | ------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `input.samples_tsv`       | yes      | TSV describing input samples (see below).                                                                                                |
 | `input.reference_genome`  | yes      | Reference genome FASTA (plain or bgzip-compressed).                                                                                      |
-| `consensus.threshold`     | yes      | Minimum number of callers that must agree for a variant to be included in consensus. Must be 1..N where N = number of `calling.callers`. |
+| `input.reference_index_dir` | yes    | Directory containing reference genome indexes required by the selected mapper/callers.                                                  |
+| `consensus.threshold`     | no       | Minimum number of callers that must agree for a variant to be included in consensus. Must be 1..N where N = number of `calling.callers`. |
 
 
 Run:
@@ -64,6 +65,7 @@ Index discovery behavior depends on the chosen mapper (Bowtie2/BWA/Minimap2). Pl
 | Parameter (YAML key path) | Default (template) | Allowed values                     | Notes                         |
 | ------------------------- | ------------------ | ---------------------------------- | ----------------------------- |
 | `mapping.mapper`          | `"bowtie2"`        | `"bowtie2"`, `"bwa"`, `"minimap2"` | Mapper selection.             |
+| `mapping.extra_args`      | `""`               | string                             | Extra arguments passed to the selected mapper. |
 | `mapping.cpu`             | `10`               | integer                            | Threads used by mapping tool. |
 
 
@@ -89,7 +91,7 @@ Index discovery behavior depends on the chosen mapper (Bowtie2/BWA/Minimap2). Pl
 
 | Parameter (YAML key path) | Default (template) | Description                                                       |
 | ------------------------- | ------------------ | ----------------------------------------------------------------- |
-| `coverage.min_coverage`   | `1`                | Minimum per-base depth for inclusion in the derived coverage BED. |
+| `coverage.min_coverage`   | `2`                | Minimum per-base depth for inclusion in the derived coverage BED. |
 
 
 If `input.custom_bed` is set, coverage is restricted to those intervals during coverage BED generation.
@@ -97,13 +99,11 @@ If `input.custom_bed` is set, coverage is restricted to those intervals during c
 ## Variant calling parameters
 
 
-| Parameter (YAML key path)  | Default (template)                        | Description                                                                                  |
-| -------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `ploidy`                   | `2`                                       | Ploidy passed to applicable callers.                                                         |
-| `calling.callers`          | `"bcftools,gatk,freebayes,snver,vardict"` | Comma-separated caller list. Supported: `bcftools`, `gatk`, `freebayes`, `snver`, `vardict`. |
-| `calling.cpu`              | `4`                                       | Threads used by calling processes (also drives per-interval splitting via GNU parallel).     |
-| `calling.min_base_quality` | `0`                                       | Minimum base quality threshold (used by callers that support it).                            |
-| `calling.min_snp_qual`     | `0`                                       | Minimum variant QUAL threshold applied via `bcftools filter`.                                |
+| Parameter (YAML key path)  | Default (template)          | Description                                                                          |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `calling.callers`          | `"bcftools,gatk,freebayes"` | Comma-separated caller list. Supported in template: `bcftools`, `gatk`, `freebayes`. |
+| `calling.cpu`              | `4`                         | Threads used by calling processes.                                                   |
+| `calling.min_snp_qual`     | `20`                        | Minimum variant QUAL threshold applied via `bcftools filter`.                        |
 
 
 Caller-specific extra args (as in the template):
@@ -112,15 +112,13 @@ Caller-specific extra args (as in the template):
 - `calling.bcftools.mpileup.extra_args`
 - `calling.freebayes.extra_args`
 - `calling.gatk.extra_args`
-- `calling.snver.extra_args`
-- `calling.vardict.extra_args`
 
 ## Consensus parameters
 
 
 | Parameter (YAML key path) | Default (template) | Description                                                                                                              |
 | ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `consensus.threshold`     | `null`             | Required. Minimum number of caller BCFs that must support a variant. It is recommended to be odd in order to avoid ties. |
+| `consensus.threshold`     | `2`                | Minimum number of caller BCFs that must support a variant.          |
 | `consensus.cpu`           | `4`                | Threads used by consensus generation and related steps.                                                                  |
 
 
