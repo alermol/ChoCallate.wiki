@@ -16,7 +16,6 @@ Edit `my_run.yaml` and set at least:
 | `input.samples_tsv`       | yes      | TSV describing input samples (see below).                                                                                                |
 | `input.reference_genome`  | yes      | Reference genome FASTA (plain or bgzip-compressed).                                                                                      |
 | `input.reference_index_dir` | yes    | Directory containing reference genome indexes required by the selected mapper/callers.                                                  |
-| `consensus.threshold`     | no       | Minimum number of callers that must agree for a variant to be included in consensus. Must be 1..N where N = number of `calling.callers`. |
 
 
 Run:
