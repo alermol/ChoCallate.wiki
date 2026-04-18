@@ -23,6 +23,7 @@ conda activate ChoCallate
 
 **Verify the installation (optional)**
 ```bash
+cd test_run
 bash run_test.sh
 ```
 
