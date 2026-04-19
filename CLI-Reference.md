@@ -42,7 +42,8 @@ It is strongly recommended to use absolute paths.
 | ------------------------- | --------------------- | ---------------------- | ------------------------------------------------------------------------------ |
 | `input.format`            | `"fastq"`             | `"fastq"`, `"bam"`     | Describes what `input.samples_tsv` contains.                                   |
 | `input.reads_type`        | `"pe"`                | `"pe"`, `"se"`, `"mx"` | `"mx"` is supported only with `mapping.mapper: "bowtie2"`.                     |
-| `input.custom_bed`        | `null`                | path                   | Restrict coverage/calling to these intervals (BED).                            |
+| `input.include_bed`       | `null`                | path                   | If set, restricts coverage BED generation and variant calling to these intervals (BED). |
+| `input.exclude_bed`       | `null`                | path                   | If set, excludes these intervals (BED) from the derived coverage BED (and therefore from variant calling). |
 | `output.directory`        | `"ChoCallate_output"` | path                   | Output directory for results and Nextflow reports/artifacts.                   |
 | `output.type`             | `"sample"`            | `"single"`, `"sample"` | `sample`: per-sample consensus; `single`: merged consensus across all samples. |
 | `output.format`           | `"bcf"`               | `"bcf"`, `"vcf"`       | If `vcf` and `output.type: single`, a gzipped VCF is produced.                 |
@@ -93,7 +94,10 @@ Index discovery behavior depends on the chosen mapper (Bowtie2/BWA/Minimap2). Pl
 | `coverage.min_coverage`   | `2`                | Minimum per-base depth for inclusion in the derived coverage BED. |
 
 
-If `input.custom_bed` is set, coverage is restricted to those intervals during coverage BED generation.
+During coverage BED generation:
+
+- If `input.include_bed` is set, coverage calculation is restricted to those intervals.
+- If `input.exclude_bed` is set, those intervals are subtracted from the derived coverage BED after applying `coverage.min_coverage`.
 
 ## Variant calling parameters
 
