@@ -5,6 +5,10 @@
 - **Reads**: FASTQs, or a pre-aligned BAM (if you provide a BAM, read mapping is skipped)
 - **Reference genome**: FASTA (plus any indexes required by the selected tools)
 
+<p align="center">
+    <img src="https://github.com/alermol/ChoCallate/blob/main/res/scheme.svg" width="40%">
+</p>
+
 ## What you get
 
 - **Consensus variant calls**: BCF and/or VCF (depending on options)
