@@ -8,6 +8,7 @@
 ## What you get
 
 - **Consensus variant calls**: BCF and/or VCF (depending on options)
+- **Optional post-processing**: remove monomorphic sites (`output.remove_invariant`) and/or keep multi-allelic sites split in multi-sample outputs (`output.split_multiallelic`)
 - **Reports and logs**: per-step outputs for troubleshooting
 
 ## Workflow overview
@@ -16,5 +17,5 @@
 - BAM preprocessing: filtering, (optional) duplicate marking, (optional) indel left-alignment
 - Variant calling with multiple callers
 - Consensus generation
-- (Optional) Merge caller outputs
+- (Optional) Hierarchical merge of per-sample outputs into one multi-sample file
 - (Optional) Convert BCF → VCF

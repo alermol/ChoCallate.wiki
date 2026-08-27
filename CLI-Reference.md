@@ -45,8 +45,10 @@ It is strongly recommended to use absolute paths.
 | `input.include_bed`       | `null`                | path                   | If set, restricts coverage BED generation and variant calling to these intervals (BED). |
 | `input.exclude_bed`       | `null`                | path                   | If set, excludes these intervals (BED) from the derived coverage BED (and therefore from variant calling). |
 | `output.directory`        | `"ChoCallate_output"` | path                   | Output directory for results and Nextflow reports/artifacts.                   |
-| `output.type`             | `"sample"`            | `"single"`, `"sample"` | `sample`: per-sample consensus; `single`: merged consensus across all samples. |
+| `output.type`             | `"single"`            | `"single"`, `"sample"` | `single`: merged consensus across all samples; `sample`: per-sample consensus. |
 | `output.format`           | `"bcf"`               | `"bcf"`, `"vcf"`       | If `vcf` and `output.type: single`, a gzipped VCF is produced.                 |
+| `output.remove_invariant` | `true`                | boolean                | If true, drops monomorphic (invariant) positions from consensus outputs to reduce file size. Applies to both `sample` and `single` output types. |
+| `output.split_multiallelic` | `false`             | boolean                | If true, keeps multi-allelic sites split in multi-sample (`output.type: "single"`) outputs. If false, alleles are rejoined after filtering. |
 
 
 ## Reference genome handling

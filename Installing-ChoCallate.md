@@ -4,6 +4,7 @@ ChoCallate is tested on Linux. macOS and Windows are not currently tested.
 
 - Conda (Miniconda/Anaconda) or Mamba
 - Git
+- Nextflow `>=26.04.6` (installed via the conda environment)
 
 ## Installation on Linux using conda
 

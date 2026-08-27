@@ -1,4 +1,4 @@
-ChoCallate writes its *published* outputs into the directory specified by `outdir` (default: `ChoCallate_output`). The exact files present depend on `output.type` and `output.format`.
+ChoCallate writes its *published* outputs into the directory specified by `output.directory` (default: `ChoCallate_output`). The exact files present depend on `output.type` and `output.format`.
 
 ## Top-level files (always in `outdir`)
 
@@ -10,43 +10,14 @@ These standard Nextflow reports are written directly into `outdir`:
 
 ## Consensus outputs
 
-Consensus outputs are named `consensus.*` and are published according to your output settings.
+Consensus files are published according to your output settings.
 
-One consensus BCF per sample (`output.type: "sample"` + `output.format: "bcf"` (default)):
-
-```
-<outdir>/
-└── per_sample/
-    ├── <sample_id_1>/
-    │   └── consensus.bcf
-    ├── <sample_id_2>/
-    │   └── consensus.bcf
-    └── ...
-```
-
-
-
-One consensus BCF per sample (`output.type: "sample"` + `output.format: "vcf"`):
-
-```
-<outdir>/
-└── per_sample/
-    ├── <sample_id_1>/
-    │   └── consensus.vcf.gz
-    ├── <sample_id_2>/
-    │   └── consensus.vcf.gz
-    └── ...
-```
-
-
-
-A single merged BCF for all samples (`output.type: "single"` + `output.format: "bcf"`):
+A single merged BCF for all samples (`output.type: "single"` + `output.format: "bcf"` (default)):
 
 ```
 <outdir>/
 └── consensus.bcf
 ```
-
 
 A single merged VCF (bgzipped) for all samples (`output.type: "single"` + `output.format: "vcf"`):
 
@@ -54,3 +25,39 @@ A single merged VCF (bgzipped) for all samples (`output.type: "single"` + `outpu
 <outdir>/
 └── consensus.vcf.gz
 ```
+
+One consensus BCF per sample (`output.type: "sample"` + `output.format: "bcf"`):
+
+```
+<outdir>/
+└── per_sample/
+    ├── <sample_id_1>.bcf
+    ├── <sample_id_2>.bcf
+    └── ...
+```
+
+One consensus VCF per sample (`output.type: "sample"` + `output.format: "vcf"`):
+
+```
+<outdir>/
+└── per_sample/
+    ├── <sample_id_1>.vcf.gz
+    ├── <sample_id_2>.vcf.gz
+    └── ...
+```
+
+## Output filtering options
+
+- `output.remove_invariant` (default `true`): removes monomorphic/invariant positions from consensus outputs.
+- `output.split_multiallelic` (default `false`): when `output.type` is `single`, keeps multi-allelic sites split instead of rejoining them after merge/filter.
+
+## VCF/BCF header metadata
+
+Consensus outputs include header lines documenting run settings:
+
+- `##tool=ChoCallate <version>`
+- `##consensusThreshold=<N>`
+- `##multialleleSplit=<true|false>`
+- `##noMonomorphic=<true|false>`
+
+The `FORMAT/NM` (number of matching calls) tag is currently not written; it will be restored in a future update.
