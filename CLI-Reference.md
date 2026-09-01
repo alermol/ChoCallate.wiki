@@ -124,8 +124,9 @@ Caller-specific extra args (as in the template):
 | Parameter (YAML key path) | Default (template) | Description                                                                                                              |
 | ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | `consensus.threshold`     | `2`                | Minimum number of caller BCFs that must support a variant.          |
-| `consensus.cpu`           | `4`                | Threads used by consensus generation and related steps.                                                                  |
+| `consensus.cpu`           | `4`                | Threads for consensus generation and final merge threads. |
 
+For multi-sample merge behavior (chunked pipe merge, benchmarks, and `ulimit`), see [Merge strategies and testing](Merge-Strategies-and-Testing).
 
 ## Reports and run artifacts
 

@@ -21,5 +21,5 @@
 - BAM preprocessing: filtering, (optional) duplicate marking, (optional) indel left-alignment
 - Variant calling with multiple callers
 - Consensus generation
-- (Optional) Hierarchical merge of per-sample outputs into one multi-sample file
+- (Optional) Merge of per-sample outputs into one multi-sample file (`output.type: "single"`) via chunked pipe merge — see [Merge strategies and testing](Merge-Strategies-and-Testing)
 - (Optional) Convert BCF → VCF
