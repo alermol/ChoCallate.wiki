@@ -11,7 +11,7 @@
 
 ## What you get
 
-- **Consensus variant calls**: BCF and/or VCF (depending on options)
+- **Consensus variant calls**: BCF and/or VCF (depending on options), with `FORMAT/GT`, `AD`, `DP` and site-level `INFO` annotations (`AN`, `AC`, `AF`, `NS`, depth totals, etc.)
 - **Optional post-processing**: remove monomorphic sites (`output.remove_invariant`) and/or keep multi-allelic sites split in multi-sample outputs (`output.split_multiallelic`)
 - **Reports and logs**: per-step outputs for troubleshooting
 

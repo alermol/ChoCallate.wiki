@@ -46,10 +46,14 @@ One consensus VCF per sample (`output.type: "sample"` + `output.format: "vcf"`):
     └── ...
 ```
 
+
+
 ## Output filtering options
 
 - `output.remove_invariant` (default `true`): removes monomorphic/invariant positions from consensus outputs.
 - `output.split_multiallelic` (default `false`): when `output.type` is `single`, keeps multi-allelic sites split instead of rejoining them after merge/filter.
+
+
 
 ## VCF/BCF header metadata
 
@@ -60,4 +64,39 @@ Consensus outputs include header lines documenting run settings:
 - `##multialleleSplit=<true|false>`
 - `##noMonomorphic=<true|false>`
 
-The `FORMAT/NM` (number of matching calls) tag is currently not written; it will be restored in a future update.
+
+
+## FORMAT and INFO tags
+
+Per-sample and merged consensus files include:
+
+### FORMAT
+
+
+| Tag  | Description                                                                                                       |
+| ---- | ----------------------------------------------------------------------------------------------------------------- |
+| `GT` | Genotype                                                                                                          |
+| `AD` | Allelic depths for REF and ALT alleles (from BAM pileup; overlapping PE mates counted once for allele assignment) |
+| `DP` | Read depth at the site (all covering reads; aligned with `samtools depth` used for the coverage BED)              |
+
+
+
+
+### INFO
+
+Filled with `bcftools +fill-tags` after consensus (and after merge for multi-sample outputs):
+
+
+| Tag                 | Description                                               |
+| ------------------- | --------------------------------------------------------- |
+| `NS`                | Number of samples with data                               |
+| `AN`                | Total number of alleles in called genotypes               |
+| `AC`                | Allele count in genotypes                                 |
+| `AC_Hom` / `AC_Het` | Allele counts in homozygous / heterozygous genotypes      |
+| `AF`                | Allele frequency                                          |
+| `MAF`               | Frequency of the second most common allele                |
+| `TYPE`              | Variant type (e.g. SNP, INDEL)                            |
+| `F_MISSING`         | Fraction of missing genotypes                             |
+| `DP`                | Total read depth summed across samples (`sum(FORMAT/DP)`) |
+
+
