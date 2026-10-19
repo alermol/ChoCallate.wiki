@@ -1,102 +1,113 @@
-ChoCallate writes its *published* outputs into the directory specified by `output.directory` (default: `ChoCallate_output`). The exact files present depend on `output.type` and `output.format`.
+# Output structure
 
-## Top-level files (always in `outdir`)
+ChoCallate writes published results into `output.directory` (default: `ChoCallate_output`). The files depend on `output.type` and `output.format`. Internally, `GENERATE_CONSENSUS` always writes one BCF per sample and `MERGE_OUTPUTS` writes an internal merged BCF when needed; `EXPORT_OUTPUT` applies the requested format and the final record transformations.
 
-These standard Nextflow reports are written directly into `outdir`:
+## Published layout
 
-- `pipeline_report.html`: execution report (process runtimes, resource usage)
-- `timeline_report.html`: timeline view of pipeline processes
-- `trace.txt`: per-process resource usage trace (tabular)
+| `output.type` | `output.format` | Published consensus |
+| --- | --- | --- |
+| `"single"` | `"bcf"` | `<outdir>/consensus.bcf` |
+| `"single"` | `"vcf"` | `<outdir>/consensus.vcf.gz` |
+| `"sample"` | `"bcf"` | `<outdir>/per_sample/<sample_id>.bcf` |
+| `"sample"` | `"vcf"` | `<outdir>/per_sample/<sample_id>.vcf.gz` |
 
-## Consensus outputs
+VCF output is bgzip-compressed. A VCF request does not change the internal representation: per-sample and merged files are BCF until `EXPORT_OUTPUT`.
 
-Consensus files are published according to your output settings.
+## Always published
 
-A single merged BCF for all samples (`output.type: "single"` + `output.format: "bcf"` (default)):
+- `pipeline_report.html`: Nextflow execution report.
+- `timeline_report.html`: Nextflow timeline.
+- `trace.txt`: per-process resource trace.
+- `dropped_samples.txt`: samples removed before consensus. It is published even when no sample was dropped.
+- `mapping_stats/`: per-sample mapping statistics (see below).
 
+## Output options
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `output.remove_invariant` | `false` | `false` keeps monomorphic/reference sites. `true` drops reference-only records at export. |
+| `output.split_multiallelic` | `false` | `false` re-joins split ALT records at export. `true` keeps one record per ALT. |
+| `output.compress_reference_blocks` | `true` | Collapse consecutive hom-reference positions into multi-base gVCF blocks with `INFO/END`. |
+| `output.publish_mode` | `"copy"` | `copy` writes independent files; `link` creates symbolic links into the work directory. |
+
+With the default `remove_invariant: false`, the consensus contains every covered position that has a reference or variant call, including monomorphic sites. Positions whose reference base is an IUPAC ambiguity code (N included) and positions that end as a no-call are not written.
+
+`output.publish_mode: "link"` requires the work directory to be retained (for example, with `boost.cleanup: false`). `copy` is independent of work-directory cleanup.
+
+## Reference representation
+
+Hom-reference positions use the gVCF-style symbolic ALT `<*>` instead of `ALT="."`:
+
+- `GT` is `0/0`.
+- `INFO/END` marks the block end.
+- Single-base records carry `FORMAT/AD=(reference depth, other-allele depth)`.
+- Multi-base blocks omit `FORMAT/AD`; `FORMAT/DP` is the minimum depth of the block.
+
+The `<*>` representation lets `bcftools merge --gvcf` assign a hom-reference sample's non-reference depth to another sample's real ALT. `output.compress_reference_blocks: false` writes one reference record per covered base instead of blocks, but keeps the same `<*>` representation.
+
+## Consensus rule
+
+The genotype at each position is decided by the two-stage voting model described in [Consensus model](Consensus-Model). That page covers caller normalization, ALT candidacy, zygosity voting, tie policy, absence and filtered-record policies, IUPAC handling and deletions.
+
+## Header metadata
+
+Each consensus file carries one structured `##ChoCallate=` line with the applied settings, for example:
+
+```text
+##ChoCallate=<Version=4.0.0,Threshold=2,Callers="bcftools,gatk",Rule=two-stage,Tie=nocall,AbsentVote=ref,FilteredVote=abstain,ReferenceBlocks=True,Accel=false>
 ```
-<outdir>/
-└── consensus.bcf
-```
 
-A single merged VCF (bgzipped) for all samples (`output.type: "single"` + `output.format: "vcf"`):
+Additional fields:
 
-```
-<outdir>/
-└── consensus.vcf.gz
-```
+- `CallersFailed="..."` in degraded caller mode.
+- `SamplesDropped="..."` in merged output when samples were removed.
+- `MinCoverage=...` when `absent_vote` is `abstain`.
+- `ReferenceBlocks=True|False` reflects `output.compress_reference_blocks`.
+- `Accel=True|False` records whether the Cython accelerator wrote the records.
 
-One consensus BCF per sample (`output.type: "sample"` + `output.format: "bcf"`):
+In a merged multi-sample file, `Callers` and `CallersFailed` are the union across samples. `##ChoCallateSamples=<Sample=...,Callers="...",CallersFailed="...">` lines preserve per-sample values when caller sets differ or any caller failed.
 
-```
-<outdir>/
-└── per_sample/
-    ├── <sample_id_1>.bcf
-    ├── <sample_id_2>.bcf
-    └── ...
-```
+## FORMAT fields
 
-One consensus VCF per sample (`output.type: "sample"` + `output.format: "vcf"`):
+| Tag | Description |
+| --- | --- |
+| `GT` | Consensus genotype. |
+| `AD` | Allelic depths for REF and ALT. Counts come from the BAM pileup; overlapping mates are collapsed to one observation per read name. Multi-base reference blocks omit `AD`. |
+| `DP` | Number of collapsed observations at the position, excluding reference skips. For multi-base blocks, the minimum depth of the block. |
 
-```
-<outdir>/
-└── per_sample/
-    ├── <sample_id_1>.vcf.gz
-    ├── <sample_id_2>.vcf.gz
-    └── ...
-```
+## INFO fields
 
+Filled with `bcftools +fill-tags` after consensus and after merge:
 
+| Tag | Description |
+| --- | --- |
+| `NS` | Number of samples with data. |
+| `AN` | Total number of alleles in called genotypes. |
+| `AC` | Allele count in genotypes. |
+| `AC_Hom` / `AC_Het` | Allele counts in homozygous / heterozygous genotypes. |
+| `AF` | Allele frequency. |
+| `MAF` | Frequency of the second most common allele. |
+| `TYPE` | Variant type (for example SNP or INDEL). |
+| `F_MISSING` | Fraction of missing genotypes. |
+| `DP` | Total depth summed across samples (`sum(FORMAT/DP)`). |
 
-## Output filtering options
+## Mapping statistics
 
-- `output.remove_invariant` (default `true`): removes monomorphic/invariant positions from consensus outputs.
-- `output.split_multiallelic` (default `false`): when `output.type` is `single`, keeps multi-allelic sites split instead of rejoining them after merge/filter.
+Published under `<outdir>/mapping_stats/` for every sample that reached mapping:
 
+- `<sample_id>.raw.flagstat`: `samtools flagstat` of the aligner output before MAPQ filtering and duplicate handling. For BAM input, the input BAM.
+- `<sample_id>.final.flagstat`: `samtools flagstat` of the final BAM consumed by coverage and calling.
+- `<sample_id>.stats`: `samtools stats` of the final BAM.
+- `<sample_id>.idxstats`: `samtools idxstats` of the final BAM.
+- `mapping_summary.tsv`: one row per samplesheet entry, in samplesheet order, with alignment-record counts, raw mapped and properly paired fractions, duplicate and MQ0 fractions, mean read length and MAPQ, insert size, error rate and contig counts.
 
+Counts are alignment records: a paired-end read pair contributes two records. The raw report is taken before `bam_filter.min_map_qual` and `rmdup.mode` are applied, so `raw_mapped_pct` describes the mapper output rather than the filtered BAM. Statistics are reported even for samples later dropped by coverage or a failed caller.
 
-## VCF/BCF header metadata
+## Dropped samples
 
-Consensus outputs include header lines documenting run settings:
+`dropped_samples.txt` lists, one per line, samples removed from the run:
 
-- `##tool=ChoCallate <version>`
-- `##consensusThreshold=<N>`
-- `##multialleleSplit=<true|false>`
-- `##noMonomorphic=<true|false>`
+- samples with an empty coverage BED when `coverage.on_empty: "skip"`;
+- samples whose every caller failed.
 
-
-
-## FORMAT and INFO tags
-
-Per-sample and merged consensus files include:
-
-### FORMAT
-
-
-| Tag  | Description                                                                                                       |
-| ---- | ----------------------------------------------------------------------------------------------------------------- |
-| `GT` | Genotype                                                                                                          |
-| `AD` | Allelic depths for REF and ALT alleles (from BAM pileup; overlapping PE mates counted once for allele assignment) |
-| `DP` | Read depth at the site (all covering reads; aligned with `samtools depth` used for the coverage BED)              |
-
-
-
-
-### INFO
-
-Filled with `bcftools +fill-tags` after consensus (and after merge for multi-sample outputs):
-
-
-| Tag                 | Description                                               |
-| ------------------- | --------------------------------------------------------- |
-| `NS`                | Number of samples with data                               |
-| `AN`                | Total number of alleles in called genotypes               |
-| `AC`                | Allele count in genotypes                                 |
-| `AC_Hom` / `AC_Het` | Allele counts in homozygous / heterozygous genotypes      |
-| `AF`                | Allele frequency                                          |
-| `MAF`               | Frequency of the second most common allele                |
-| `TYPE`              | Variant type (e.g. SNP, INDEL)                            |
-| `F_MISSING`         | Fraction of missing genotypes                             |
-| `DP`                | Total read depth summed across samples (`sum(FORMAT/DP)`) |
-
-
+In a merged output the same ids appear in `SamplesDropped` in the `##ChoCallate=` header.

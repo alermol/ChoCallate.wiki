@@ -1,104 +1,109 @@
-When `output.type` is `"single"`, ChoCallate merges per-sample consensus BCFs into one multi-sample file in the `MERGE_OUTPUTS` process.
+# Merge strategies and testing
 
-## Merge paths
+When `output.type: "single"`, ChoCallate merges the per-sample consensus BCFs into one multi-sample file in `MERGE_OUTPUTS`. `MERGE_OUTPUTS` delegates the merge chain to `bin/merge_outputs.sh`. A single sample bypasses the tree merge; two or more samples use a chunked merge through named FIFOs.
 
+## Merge chain
 
-| Condition         | What runs                                                                      |
-| ----------------- | ------------------------------------------------------------------------------ |
-| 1 sample          | Filter only (`bcftools filter`)                                                |
-| 2 or more samples | Chunked merge via `merge_bcf_tree.py` (named pipes), then norm / filter / sort |
+`bin/merge_outputs.sh` performs the following steps:
 
+1. For one input BCF: optional `SamplesDropped` header patch, then `bcftools view`.
+2. For two or more inputs:
+   - index every input BCF;
+   - build the merged `##ChoCallate=` header with `merge_cho_headers.py`;
+   - merge with `merge_bcf_tree.py --gvcf` through named pipes;
+   - split multi-allelic records with `bcftools norm -m -any`;
+   - run `drop_refonly_duplicates.py` to remove a redundant reference-only record at positions where another sample has a real variant and to preserve hom-reference sample values on the surviving split records;
+   - apply the invariant filter, the multi-allelic join/split, `bcftools +fill-tags` and the `##ChoCallate=` header;
+   - write BCF or bgzip-compressed VCF.
+3. `EXPORT_OUTPUT` applies `output.format`, `output.remove_invariant` and `output.split_multiallelic` for the final published file.
 
-## Chunked pipe merge (N ≥ 2)
+The internal merged file is always BCF.
 
-All multi-sample merges use the same path. Inputs are merged in two levels; chunk outputs stream through **named FIFOs** rather than temporary BCF files on disk.
+## `bcftools merge --gvcf`
 
-1. **Split** input list into `consensus.cpu` roughly equal groups (or **N** groups when **N <** `consensus.cpu`).
-2. **Chunk merges** (parallel): `bcftools merge --force-samples --force-single --threads 1 -m all` per group → FIFO.
-3. **Final merge**: reads all FIFOs to stdout.
-4. **Post-process**: norm / filter / sort.
+Reference positions are represented as gVCF-style `ALT="<*>"` records. Merging with `--gvcf` lets `bcftools` map a hom-reference sample's non-reference depth onto another sample's real ALT, so `FORMAT/AD` is not fabricated as zero. `drop_refonly_duplicates.py` removes the reference-only record that the split leaves at a variant position while keeping genuine monomorphic sites.
 
+With the default `output.remove_invariant: false`, the merged output keeps monomorphic sites. Setting `output.remove_invariant: true` drops reference-only records at export.
 
+## Multi-allelic output
+
+The internal merge always splits multi-allelic records so each ALT is represented separately. At export:
+
+- `output.split_multiallelic: false` re-joins ALT records at the same position with `bcftools norm -m +any`.
+- `output.split_multiallelic: true` keeps one record per ALT.
+
+## Chunked pipe merge
+
+For two or more samples, inputs are merged in two levels. Chunk outputs stream through named FIFOs instead of temporary BCF files on disk.
+
+1. Split the input list into `min(N, consensus.cpu)` roughly equal groups, where N is the sample count.
+2. Run one chunk merge per group. A one-file group uses `bcftools view`; a larger group uses `bcftools merge --gvcf`.
+3. Merge the FIFOs with a final `bcftools merge --gvcf`.
+4. Stream the result through normalization, reference-only duplicate removal, filtering, tag filling and export.
 
 ### Resource profile
 
+| Resource | Count |
+| --- | --- |
+| Chunk merge jobs | `min(N, consensus.cpu)` |
+| Final merge job | 1 |
+| Named pipes (FIFOs) | `min(N, consensus.cpu)` |
+| Peak concurrent merges | `min(N, consensus.cpu) + 1` |
 
-| Resource               | Count (typical)                     |
-| ---------------------- | ----------------------------------- |
-| Chunk merge jobs       | min(N, P) where P = `consensus.cpu` |
-| Final merge job        | 1                                   |
-| Named pipes (FIFOs)    | min(N, P)                           |
-| Peak concurrent merges | min(N, P) + 1                       |
+## Open-file limit
 
-
-
-
-## Correctness testing
-
-
-
-### Identity check (50 samples, `consensus.cpu: 8`)
-
-Compared chunked pipe merge against a single-pass flat `bcftools merge -m all` reference (same post-processing). ~4.7 GB total input BCFs.
-
-
-|                 | Flat reference | Chunked pipes   |
-| --------------- | -------------- | --------------- |
-| Variants        | 220,573        | 220,573         |
-| `bcftools isec` | 0 only in flat | 0 only in pipes |
-
-
-**Result: identical** — all 220,573 sites match.
-
-## Performance benchmarks (50 samples, `consensus.cpu: 8`)
-
-Includes post-merge norm, filter, and sort.
-
-
-| Method            | Wall time | Peak RAM   | Temp disk | Variants |
-| ----------------- | --------- | ---------- | --------- | -------- |
-| Flat reference    | 312 s     | 371 MB     | —         | 220,573  |
-| **Chunked pipes** | **217 s** | **228 MB** | **~8 MB** | 220,573  |
-
-
-At **N ≤** `consensus.cpu`, chunked merge is only ~1–2% slower than flat (tested at N = 3, 5, 8); at **N = 50** it is ~30% faster with lower RAM and minimal temp disk.
-
-## System limits (`ulimit`)
-
-Chunked pipe merge needs open file descriptors and child processes. `ulimit` **is a system setting** — ChoCallate does not change it.
-
-### Recommended limits
-
-**N** = sample count, **P** = `consensus.cpu`:
+Before the first task, the pipeline checks the soft open-file limit when `output.type: "single"`. The required descriptor count is computed from the sample count N and `consensus.cpu` P:
 
 ```text
-ulimit -u  ≥  2 × P + 16
-ulimit -n  ≥  max(1024, 8 × N)
+chunks         = min(max(P, 1), N)
+largest_chunk  = ceil(N / chunks)
+required_fds   = max(largest_chunk * 2, chunks) + 64
 ```
 
+If the current soft limit is lower, the run aborts with the required `ulimit -n` value and a suggestion to lower `consensus.cpu`.
 
-| Samples (N) | FIFOs | Max concurrent merges (P=8) | Suggested `ulimit -u` | Suggested `ulimit -n` |
-| ----------- | ----- | --------------------------- | --------------------- | --------------------- |
-| 10          | 8     | 9                           | 48                    | 1024                  |
-| 50          | 8     | 9                           | 48                    | 1024                  |
-| 100         | 8     | 9                           | 48                    | 1024                  |
-| 500         | 8     | 9                           | 48                    | 4096                  |
+Examples at P = 8:
 
+| Samples (N) | Chunks | Largest chunk | Required FDs |
+| --- | --- | --- | --- |
+| 10 | 8 | 2 | 72 |
+| 50 | 8 | 7 | 78 |
+| 100 | 8 | 13 | 90 |
+| 500 | 8 | 63 | 190 |
 
-
-
-### Checking and raising limits
-
-```bash
-ulimit -n    # max open files
-ulimit -u    # max user processes
-```
-
-If merge fails with **Too many open files** or **Resource temporarily unavailable**:
+Check and raise the limit in the shell or job script:
 
 ```bash
+ulimit -n
 ulimit -n 4096
-ulimit -u 4096
 ```
 
-On shared clusters, set limits in your job script, container runtime, or system administrator config (e.g. `/etc/security/limits.conf`).
+The merge also starts child processes, so the job's process limit (`ulimit -u`) must be high enough for the chunk merges and the final merge. On shared clusters, set limits in the job script, container runtime or system configuration.
+
+## Historical benchmarks
+
+The following numbers were measured before the 4.0.0 `--gvcf` merge changes and are retained as an architectural reference. Re-measure on your own data and current version.
+
+### Identity check
+
+Fifty samples with `consensus.cpu: 8` and about 4.7 GB of input BCFs were compared against a single-pass flat `bcftools merge -m all` with the same post-processing:
+
+| | Flat reference | Chunked pipes |
+| --- | --- | --- |
+| Variants | 220,573 | 220,573 |
+| `bcftools isec` | 0 only in flat | 0 only in pipes |
+
+### Performance
+
+Includes post-merge normalization, filtering and sorting.
+
+| Method | Wall time | Peak RAM | Temp disk | Variants |
+| --- | --- | --- | --- | --- |
+| Flat reference | 312 s | 371 MB | — | 220,573 |
+| Chunked pipes | 217 s | 228 MB | ~8 MB | 220,573 |
+
+At N <= `consensus.cpu`, chunked merge was about 1-2% slower than flat. At N = 50 it was about 30% faster with lower RAM and minimal temporary disk.
+
+## Testing
+
+The merge chain is exercised by `tests/python/test_merge_outputs.py` and by the `MERGE_OUTPUTS` nf-test module. See [Testing and CI](Testing) for the full test and lint commands.

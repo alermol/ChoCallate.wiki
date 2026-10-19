@@ -1,142 +1,166 @@
-ChoCallate is configured via a Nextflow params YAML file. Use `assets/templates/config.yaml`.
+# CLI reference
 
-## Quick start
+ChoCallate is configured with a Nextflow params YAML file. Start from `assets/templates/config.yaml`; it contains every parameter, its default and a comment describing accepted values. There is no separate `--help` output.
 
-Copy the template:
-
-```
+```bash
 cp assets/templates/config.yaml my_run.yaml
-```
-
-Edit `my_run.yaml` and set at least:
-
-
-| Parameter (YAML key path) | Required | Description                                                                                                                              |
-| ------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `input.samples_tsv`       | yes      | TSV describing input samples (see below).                                                                                                |
-| `input.reference_genome`  | yes      | Reference genome FASTA (plain or bgzip-compressed).                                                                                      |
-| `input.reference_index_dir` | yes    | Directory containing reference genome indexes required by the selected mapper/callers.                                                  |
-
-
-Run:
-
-```
 nextflow run main.nf -params-file my_run.yaml
 ```
 
-## `samples_tsv` format
+Parameters are validated against `nextflow_schema.json` before the first task. Unknown keys, invalid enums, values below the accepted minimum, missing input files and invalid samplesheets abort with an actionable error naming the offending key or row.
 
-- If `input.format: "fastq"`:
-  - `input.reads_type: "pe"`: `sample_id <TAB> R1 <TAB> R2`
-  - `input.reads_type: "se"`: `sample_id <TAB> R1`
-  - `input.reads_type: "mx"`: `sample_id <TAB> R1 <TAB> R2 <TAB> U` (supported only with `mapping.mapper: "bowtie2"`)
-- If `input.format: "bam"`:
-  - `sample_id <TAB> bam_path`
+## See also
 
-It is strongly recommended to use absolute paths.
+- [Inputs and reference](Inputs-and-Reference): samplesheet, reference FASTA, mapper indexes, BED files and BAM/reference checks.
+- [Pipeline overview](Pipeline-Overview): processes, data flow and stage labels.
+- [Consensus model](Consensus-Model): voting, caller normalization, degraded mode and deletions.
+- [Output structure](Output-Structure): published files, header metadata and FORMAT/INFO fields.
+- [Operations and troubleshooting](Operations-and-Troubleshooting): resources, retries and common errors.
 
-## Core parameters
+## Minimal configuration
 
+```yaml
+input:
+  samples_tsv: /absolute/path/samples.tsv
+  reference_genome: /absolute/path/reference.fa.gz
+  reference_index_dir: /absolute/path/indexes
 
-| Parameter (YAML key path) | Default (template)    | Allowed values         | Notes                                                                          |
-| ------------------------- | --------------------- | ---------------------- | ------------------------------------------------------------------------------ |
-| `input.format`            | `"fastq"`             | `"fastq"`, `"bam"`     | Describes what `input.samples_tsv` contains.                                   |
-| `input.reads_type`        | `"pe"`                | `"pe"`, `"se"`, `"mx"` | `"mx"` is supported only with `mapping.mapper: "bowtie2"`.                     |
-| `input.include_bed`       | `null`                | path                   | If set, restricts coverage BED generation and variant calling to these intervals (BED). |
-| `input.exclude_bed`       | `null`                | path                   | If set, excludes these intervals (BED) from the derived coverage BED (and therefore from variant calling). |
-| `output.directory`        | `"ChoCallate_output"` | path                   | Output directory for results and Nextflow reports/artifacts.                   |
-| `output.type`             | `"single"`            | `"single"`, `"sample"` | `single`: merged consensus across all samples; `sample`: per-sample consensus. |
-| `output.format`           | `"bcf"`               | `"bcf"`, `"vcf"`       | If `vcf` and `output.type: single`, a gzipped VCF is produced.                 |
-| `output.remove_invariant` | `true`                | boolean                | If true, drops monomorphic (invariant) positions from consensus outputs to reduce file size. Applies to both `sample` and `single` output types. |
-| `output.split_multiallelic` | `false`             | boolean                | If true, keeps multi-allelic sites split in multi-sample (`output.type: "single"`) outputs. If false, alleles are rejoined after filtering. |
+output:
+  directory: ChoCallate_output
+```
 
+`input.reference_index_dir` is required only for `input.format: "fastq"`. A BAM-only run does not need mapper indexes.
 
-## Reference genome handling
+## Input parameters
 
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `input.samples_tsv` | `null` (required) | path | Tab-separated samplesheet. See [Inputs and reference](Inputs-and-Reference). |
+| `input.reference_genome` | `null` (required) | path | Plain or bgzip-compressed FASTA. |
+| `input.reference_index_dir` | `null` | directory | Required for `format: "fastq"`; unused for `format: "bam"`. |
+| `input.reference_index_prefix` | `null` | file name | Must not contain `/` or `\`; defaults to the reference file name. |
+| `input.include_bed` | `null` | path | Restrict coverage and calling to these regions. |
+| `input.exclude_bed` | `null` | path | Remove these regions from the derived coverage BED. |
+| `input.format` | `"fastq"` | `"fastq"`, `"bam"` | Input molecule type. |
+| `input.reads_type` | `"pe"` | `"se"`, `"pe"`, `"mx"` | `"mx"` is Bowtie2-only. |
 
-| Parameter (YAML key path) | Default (template) | Description                                                                                        |
-| ------------------------- | ------------------ | -------------------------------------------------------------------------------------------------- |
-| `ref_genome.bgzip`        | `true`             | If true, the pipeline will decompress a bgzip-compressed reference genome before downstream steps. |
+## Output parameters
 
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `output.directory` | `"ChoCallate_output"` | path | Published results and Nextflow reports. |
+| `output.type` | `"single"` | `"single"`, `"sample"` | One merged multi-sample file or one file per sample. |
+| `output.format` | `"bcf"` | `"bcf"`, `"vcf"` | VCF is bgzip-compressed. Internals are always BCF. |
+| `output.remove_invariant` | `false` | boolean | `false` keeps monomorphic/reference sites. `true` drops them at export. |
+| `output.split_multiallelic` | `false` | boolean | Keep one record per ALT instead of re-joining multi-allelic sites. |
+| `output.compress_reference_blocks` | `true` | boolean | Collapse runs of hom-reference positions into multi-base gVCF blocks with `INFO/END`. |
+| `output.publish_mode` | `"copy"` | `"copy"`, `"link"` | `copy` writes independent files; `link` points into the work directory and requires it to be retained. |
 
-Index discovery behavior depends on the chosen mapper (Bowtie2/BWA/Minimap2). Place the mapper index files in the same directiory with the FASTA you provide in `input.reference_genome`.
+`EXPORT_OUTPUT` is the only stage that applies `output.format`, `output.remove_invariant` and `output.split_multiallelic`. `GENERATE_CONSENSUS` and `MERGE_OUTPUTS` always write internal BCF.
 
-## Mapping parameters (when `input.format: "fastq"`)
+## Resource parameters
 
+| Parameter | Default | Notes |
+| --- | --- | --- |
+| `resources.max_retries` | `3` | Retries after exit status 137 (out-of-memory) or 140 (walltime). |
+| `resources.limits.cpus` | `64` | Hard CPU ceiling per task after retry escalation. |
+| `resources.limits.memory_mb` | `262144` | Hard memory ceiling per task (MiB). |
+| `resources.limits.time` | `"7d"` | Hard runtime ceiling per task. |
+| `resources.low.cpus` | `1` | Index creation, decompression and coverage tasks. |
+| `resources.low.memory_mb` | `4096` | Low-label memory. |
+| `resources.low.time` | `"4h"` | Low-label runtime. |
+| `resources.medium.cpus` | `6` | Mapping, calling, scattering and merging tasks. |
+| `resources.medium.memory_mb` | `16384` | Medium-label memory. |
+| `resources.medium.time` | `"24h"` | Medium-label runtime. |
+| `resources.high.cpus` | `8` | GATK HaplotypeCaller tasks. |
+| `resources.high.memory_mb` | `32768` | High-label memory. |
+| `resources.high.time` | `"48h"` | High-label runtime. |
 
-| Parameter (YAML key path) | Default (template) | Allowed values                     | Notes                         |
-| ------------------------- | ------------------ | ---------------------------------- | ----------------------------- |
-| `mapping.mapper`          | `"bowtie2"`        | `"bowtie2"`, `"bwa"`, `"minimap2"` | Mapper selection.             |
-| `mapping.extra_args`      | `""`               | string                             | Extra arguments passed to the selected mapper. |
-| `mapping.cpu`             | `10`               | integer                            | Threads used by mapping tool. |
+Memory and time are multiplied by the task attempt number. JVM heaps are derived from the resulting task memory. `mapping.cpu`, `calling.cpu` and `consensus.cpu` override the label CPU defaults. See [Operations and troubleshooting](Operations-and-Troubleshooting) for retry and mapping-memory behavior.
 
+## Mapping parameters
 
-## BAM filtering
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `mapping.mapper` | `"bowtie2"` | `"bowtie2"`, `"bwa"`, `"minimap2"` | Read mapper. |
+| `mapping.extra_args` | `""` | string | Passed verbatim to the mapper. |
+| `mapping.cpu` | `10` | integer >= 1 | Split between the mapper and concurrent BAM post-processing. |
+| `mapping.aligner_reserve_mb` | `0` | integer >= 0 | Memory reserved for the aligner index and working set while sort runs. `0` estimates staged index size plus 1 GiB. |
+| `mapping.platform` | `"ILLUMINA"` | letters, digits, `_`, `.`, `:`, `-` | Read-group `PL`. |
+| `mapping.library` | `null` | same pattern | Read-group `LB`; `null` uses the sample id. |
 
+## BAM filtering and duplicate handling
 
-| Parameter (YAML key path) | Default (template) | Description                                                |
-| ------------------------- | ------------------ | ---------------------------------------------------------- |
-| `bam_filter.min_map_qual` | `0`                | Minimum mapping quality threshold used by `samtools view`. |
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `bam_filter.min_map_qual` | `10` | integer >= 0 | Alignments below this MAPQ are discarded. |
+| `rmdup.mode` | `"mark"` | `"none"`, `"mark"`, `"remove"` | `samtools markdup` handling. `mark` flags duplicates without removing them. |
+| `left_align_indels.enabled` | `true` | boolean | Run GATK `LeftAlignIndels` on the final BAM. |
 
-
-## Optional preprocessing steps
-
-
-| Parameter (YAML key path)   | Default (template) | Description                                         |
-| --------------------------- | ------------------ | --------------------------------------------------- |
-| `rmdup.enabled`             | `false`            | If true, remove duplicates (Picard MarkDuplicates). |
-| `left_align_indels.enabled` | `true`             | If true, left-align indels (GATK LeftAlignIndels).  |
-
+Callers, mosdepth coverage and the consensus pileup skip duplicate-flagged reads, so `rmdup.mode: "mark"` is sufficient for calling while keeping duplicates available for inspection.
 
 ## Coverage parameters
 
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `coverage.min_coverage` | `5` | integer >= 1 | Minimum depth for a base to enter the coverage BED and consensus. |
+| `coverage.on_empty` | `"fail"` | `"fail"`, `"skip"` | Action when no base of a sample reaches the threshold. |
 
-| Parameter (YAML key path) | Default (template) | Description                                                       |
-| ------------------------- | ------------------ | ----------------------------------------------------------------- |
-| `coverage.min_coverage`   | `2`                | Minimum per-base depth for inclusion in the derived coverage BED. |
+With `on_empty: "skip"`, the sample is dropped with a warning and listed in `dropped_samples.txt` and in the merged `SamplesDropped` header field.
 
+## Calling parameters
 
-During coverage BED generation:
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `calling.callers` | `"bcftools,gatk,freebayes"` | non-empty subset of `bcftools`, `freebayes`, `gatk` | Trimmed and deduplicated. Order matters only for `consensus.tie_policy: "first"`. |
+| `calling.cpu` | `4` | integer >= 1 | CPUs per calling task. |
+| `calling.allow_caller_failure` | `false` | boolean | `true` continues with surviving callers; `false` terminates the run. |
+| `calling.bcftools.min_snp_qual` | `20` | number >= 0 | SNP QUAL threshold. |
+| `calling.bcftools.min_indel_qual` | `20` | number >= 0 | Indel/other QUAL threshold. |
+| `calling.bcftools.call.extra_args` | `""` | string | Passed to `bcftools call`. |
+| `calling.bcftools.mpileup.max_depth` | `100000` | integer >= 1 | Overrides the bcftools default of 250. |
+| `calling.bcftools.mpileup.max_idepth` | `100000` | integer >= 1 | Overrides the bcftools default of 250. |
+| `calling.bcftools.mpileup.extra_args` | `""` | string | Passed to `bcftools mpileup`. |
+| `calling.freebayes.min_snp_qual` | `20` | number >= 0 | SNP QUAL threshold. |
+| `calling.freebayes.min_indel_qual` | `20` | number >= 0 | Indel/other QUAL threshold. |
+| `calling.freebayes.use_best_n_alleles` | `4` | integer >= 0 | `0` evaluates all alleles. |
+| `calling.freebayes.limit_coverage` | `100000` | integer >= 1 | Per-sample coverage cap. |
+| `calling.freebayes.extra_args` | `""` | string | Passed to FreeBayes. |
+| `calling.gatk.min_snp_qual` | `20` | number >= 0 | SNP QUAL threshold. |
+| `calling.gatk.min_indel_qual` | `20` | number >= 0 | Indel/other QUAL threshold. |
+| `calling.gatk.interval_padding` | `150` | integer >= 0 | Padding around calling intervals for indels near covered-island edges. |
+| `calling.gatk.extra_args` | `""` | string | Passed to GATK HaplotypeCaller. |
 
-- If `input.include_bed` is set, coverage calculation is restricted to those intervals.
-- If `input.exclude_bed` is set, those intervals are subtracted from the derived coverage BED after applying `coverage.min_coverage`.
+Every configured caller requires both `min_snp_qual` and `min_indel_qual`. Caller records are normalised with `bcftools norm -f ref -m -any --atomize`; low-QUAL records are kept with `FILTER=LowQual` and their vote is controlled by `consensus.filtered_vote`. GATK receives `--standard-min-confidence-threshold-for-calling min(min_snp_qual, min_indel_qual)`. Caller `extra_args` that request non-diploid ploidy, a copy-number map or custom ploidy regions are rejected because consensus genotypes are diploid.
 
-## Variant calling parameters
-
-
-| Parameter (YAML key path)  | Default (template)          | Description                                                                          |
-| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
-| `calling.callers`          | `"bcftools,gatk,freebayes"` | Comma-separated caller list. Supported in template: `bcftools`, `gatk`, `freebayes`. |
-| `calling.cpu`              | `4`                         | Threads used by calling processes.                                                   |
-| `calling.min_snp_qual`     | `20`                        | Minimum variant QUAL threshold applied via `bcftools filter`.                        |
-
-
-Caller-specific extra args (as in the template):
-
-- `calling.bcftools.call.extra_args`
-- `calling.bcftools.mpileup.extra_args`
-- `calling.freebayes.extra_args`
-- `calling.gatk.extra_args`
+Caller retries, degraded mode and dropped samples are described in [Operations and troubleshooting](Operations-and-Troubleshooting#caller-failures-and-dropped-samples).
 
 ## Consensus parameters
 
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `consensus.threshold` | `2` | integer >= 1 | Minimum number of callers supporting an ALT or the reference. |
+| `consensus.cpu` | `4` | integer >= 1 | CPUs for consensus, merge and export tasks. |
+| `consensus.absent_vote` | `"ref"` | `"ref"`, `"abstain"` | Vote of a caller without a record. `abstain` requires at least `coverage.min_coverage` reads. |
+| `consensus.filtered_vote` | `"abstain"` | `"abstain"`, `"ref"` | Vote of a caller record whose FILTER is not `PASS`/`.` |
+| `consensus.tie_policy` | `"nocall"` | `"nocall"`, `"first"` | Zygosity tie-breaker. `first` uses the earliest configured caller. |
 
-| Parameter (YAML key path) | Default (template) | Description                                                                                                              |
-| ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `consensus.threshold`     | `2`                | Minimum number of caller BCFs that must support a variant.          |
-| `consensus.cpu`           | `4`                | Threads for consensus generation and final merge threads. |
+The voting model is described in [Consensus model](Consensus-Model).
 
-For multi-sample merge behavior (chunked pipe merge, benchmarks, and `ulimit`), see [Merge strategies and testing](Merge-Strategies-and-Testing).
+## Cleanup parameter
 
-## Reports and run artifacts
+| Parameter | Default | Allowed values | Notes |
+| --- | --- | --- | --- |
+| `boost.cleanup` | `"v2"` | `"v1"`, `"v2"`, `false` | nf-boost work-directory cleanup. `false` keeps work files so `-resume` can reuse completed tasks. |
 
-ChoCallate enables standard Nextflow run artifacts written into `output.directory`:
+With cleanup enabled, deleted files cannot be reused and a resumed run re-executes the affected tasks. Do not combine `output.publish_mode: "link"` with work-directory cleanup, because linked results depend on the files in the work directory.
 
+## Removed or renamed keys
 
-| File                   | Description                       |
-| ---------------------- | --------------------------------- |
-| `pipeline_report.html` | Nextflow execution report.        |
-| `timeline_report.html` | Nextflow timeline view.           |
-| `trace.txt`            | Per-process resource usage trace. |
+The following 3.x keys are no longer accepted:
 
+- `ref_genome.bgzip`: compression is detected automatically.
+- `rmdup.enabled`: use `rmdup.mode` (`none`, `mark` or `remove`).
+- `calling.min_snp_qual`: use `calling.<caller>.min_snp_qual` and `calling.<caller>.min_indel_qual`.
 
+Unknown keys abort validation rather than being ignored.
