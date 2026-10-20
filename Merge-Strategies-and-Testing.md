@@ -6,7 +6,7 @@ When `output.type: "single"`, ChoCallate merges the per-sample consensus BCFs in
 
 `bin/merge_outputs.sh` performs the following steps:
 
-1. For one input BCF: optional `SamplesDropped` header patch, then `bcftools view`.
+1. For one input BCF: optional `SamplesDropped` header patch, then the same invariant/join/fill-tags pipeline and BCF/VCF output.
 2. For two or more inputs:
    - index every input BCF;
    - build the merged `##ChoCallate=` header with `merge_cho_headers.py`;

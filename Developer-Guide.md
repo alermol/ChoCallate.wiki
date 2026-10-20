@@ -83,7 +83,7 @@ nextflow lint .
 actionlint
 ```
 
-Build `bin/build_consensus_accel.py` first to exercise the accelerated consensus path. Snapshot updates use `nf-test test --update-snapshot`; CI mode uses `nf-test test --ci`. See [Testing and CI](Testing) for details and current lint warnings.
+Run `python bin/build_consensus_accel.py` first to exercise the accelerated consensus path. Snapshot updates use `nf-test test --update-snapshot`; CI mode uses `nf-test test --ci`. See [Testing and CI](Testing) for details and the current test matrix.
 
 ## Release checks
 

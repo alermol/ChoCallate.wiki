@@ -9,7 +9,7 @@ ChoCallate is tested on Linux; macOS and Windows are not currently tested. The r
 - Git
 - Nextflow `>=26.04.6` (installed by `environment.yaml`)
 
-Nextflow resolves the `nf-boost` and `nf-schema` plugins on first use. For an offline Conda installation, install them once on a connected machine with `nextflow plugin install nf-schema` and `nextflow plugin install nf-boost`.
+Nextflow resolves the `nf-boost` and `nf-schema` plugins on first use. For an offline Conda installation, install the pinned versions once on a connected machine with `nextflow plugin install nf-schema@3.0.0` and `nextflow plugin install nf-boost@0.8.0`.
 
 ## Install with Conda
 
@@ -77,9 +77,14 @@ input:
   include_bed: /workspace/include.bed
   exclude_bed: /workspace/exclude.bed
 
+mapping:
+  mapper: "minimap2"
+
 output:
   directory: /workspace/ChoCallate_output
 ```
+
+The example directory contains a Minimap2 `.mmi` index, so the configuration selects `minimap2`. For the default `bowtie2` mapper, provide the six `.bt2` index files instead.
 
 Example `samples.tsv` (tab-separated):
 

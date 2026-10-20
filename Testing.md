@@ -55,7 +55,7 @@ nextflow lint .
 actionlint
 ```
 
-`nextflow lint` currently reports non-fatal warnings for the unused `mapping_summary` variable and three deprecated implicit closure parameters in the mapping modules. They do not fail the lint command.
+All three commands currently pass without warnings.
 
 ## CI
 

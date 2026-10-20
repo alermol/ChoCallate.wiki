@@ -15,11 +15,10 @@ VCF output is bgzip-compressed. A VCF request does not change the internal repre
 
 ## Always published
 
-- `pipeline_report.html`: Nextflow execution report.
-- `timeline_report.html`: Nextflow timeline.
-- `trace.txt`: per-process resource trace.
 - `dropped_samples.txt`: samples removed before consensus. It is published even when no sample was dropped.
 - `mapping_stats/`: per-sample mapping statistics (see below).
+
+Nextflow also writes `pipeline_report.html`, `timeline_report.html` and `trace.txt` to the paths configured in `nextflow.config`. Nextflow resolves these paths while parsing that file, before a params-file override of `output.directory` takes effect, so a custom output directory still leaves them under the default `ChoCallate_output` in the launch directory.
 
 ## Output options
 
@@ -62,7 +61,7 @@ Additional fields:
 - `CallersFailed="..."` in degraded caller mode.
 - `SamplesDropped="..."` in merged output when samples were removed.
 - `MinCoverage=...` when `absent_vote` is `abstain`.
-- `ReferenceBlocks=True|False` reflects `output.compress_reference_blocks`.
+- `ReferenceBlocks=True|False` records whether reference blocks were written; it is `False` for per-sample export that omits reference records.
 - `Accel=True|False` records whether the Cython accelerator wrote the records.
 
 In a merged multi-sample file, `Callers` and `CallersFailed` are the union across samples. `##ChoCallateSamples=<Sample=...,Callers="...",CallersFailed="...">` lines preserve per-sample values when caller sets differ or any caller failed.
@@ -101,7 +100,7 @@ Published under `<outdir>/mapping_stats/` for every sample that reached mapping:
 - `<sample_id>.idxstats`: `samtools idxstats` of the final BAM.
 - `mapping_summary.tsv`: one row per samplesheet entry, in samplesheet order, with alignment-record counts, raw mapped and properly paired fractions, duplicate and MQ0 fractions, mean read length and MAPQ, insert size, error rate and contig counts.
 
-Counts are alignment records: a paired-end read pair contributes two records. The raw report is taken before `bam_filter.min_map_qual` and `rmdup.mode` are applied, so `raw_mapped_pct` describes the mapper output rather than the filtered BAM. Statistics are reported even for samples later dropped by coverage or a failed caller.
+Counts are alignment records: a paired-end read pair contributes two records. The raw report is taken before `bam_filter.min_map_qual` and `rmdup.mode` are applied, so `raw_mapped_pct` describes the aligner output (or the input BAM for BAM input) rather than the filtered BAM. Statistics are reported even for samples later dropped by coverage or a failed caller.
 
 ## Dropped samples
 

@@ -45,7 +45,7 @@ BAM   -> PREPARE_BAM ───────────────────�
 ## Major branches
 
 - `input.format: "bam"` skips mapping and starts at `PREPARE_BAM`.
-- `input.mapper` selects one mapper; exactly one mapping process runs for FASTQ input.
+- `mapping.mapper` selects one mapper; exactly one mapping process runs for FASTQ input.
 - `calling.callers` selects any non-empty subset of bcftools, FreeBayes and GATK.
 - `coverage.on_empty: "skip"` removes samples with an empty coverage BED before scattering; `"fail"` aborts.
 - `output.type: "single"` runs `MERGE_OUTPUTS` and then one `EXPORT_OUTPUT`; `"sample"` exports every per-sample BCF independently.

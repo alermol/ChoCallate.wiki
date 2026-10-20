@@ -80,11 +80,11 @@ Linked results point into the work directory. Retain the work directory (`boost.
 
 ### Offline run cannot resolve plugins
 
-For a Conda installation, install `nf-schema` and `nf-boost` once on a connected machine. The Docker image pins both plugins at build time and supports `--network none`.
+For a Conda installation, install the pinned `nf-schema@3.0.0` and `nf-boost@0.8.0` plugins once on a connected machine. The Docker image pins both plugins at build time and supports `--network none`.
 
 ## Logs
 
 - `.nextflow.log` in the launch directory: run-level events and process failures.
-- `output.directory/trace.txt`: per-process status and resource usage.
-- `output.directory/pipeline_report.html` and `timeline_report.html`: execution and timing views.
+- `trace.txt`: per-process status and resource usage.
+- `pipeline_report.html` and `timeline_report.html`: execution and timing views. The reports follow the paths configured in `nextflow.config`; see [Output structure](Output-Structure#always-published) for the params-file caveat.
 - Nextflow `work/` directories: task inputs, commands and stderr. Failed tasks keep their staged inputs and temporary files for debugging.

@@ -48,7 +48,7 @@ output:
 
 | Parameter | Default | Allowed values | Notes |
 | --- | --- | --- | --- |
-| `output.directory` | `"ChoCallate_output"` | path | Published results and Nextflow reports. |
+| `output.directory` | `"ChoCallate_output"` | path | Published results. Nextflow reports are configured under this directory in `nextflow.config`; a params-file override does not move them. |
 | `output.type` | `"single"` | `"single"`, `"sample"` | One merged multi-sample file or one file per sample. |
 | `output.format` | `"bcf"` | `"bcf"`, `"vcf"` | VCF is bgzip-compressed. Internals are always BCF. |
 | `output.remove_invariant` | `false` | boolean | `false` keeps monomorphic/reference sites. `true` drops them at export. |
@@ -56,7 +56,7 @@ output:
 | `output.compress_reference_blocks` | `true` | boolean | Collapse runs of hom-reference positions into multi-base gVCF blocks with `INFO/END`. |
 | `output.publish_mode` | `"copy"` | `"copy"`, `"link"` | `copy` writes independent files; `link` points into the work directory and requires it to be retained. |
 
-`EXPORT_OUTPUT` is the only stage that applies `output.format`, `output.remove_invariant` and `output.split_multiallelic`. `GENERATE_CONSENSUS` and `MERGE_OUTPUTS` always write internal BCF.
+`EXPORT_OUTPUT` is the only stage that applies `output.format` and `output.split_multiallelic`. It also applies `output.remove_invariant` at export; for per-sample output, consensus skips writing reference records earlier because the export would discard them anyway. `GENERATE_CONSENSUS` and `MERGE_OUTPUTS` always write internal BCF.
 
 ## Resource parameters
 

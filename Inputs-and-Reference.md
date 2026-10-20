@@ -61,7 +61,7 @@ A mismatch aborts before calling instead of producing calls at wrong coordinates
 
 - Every contig must exist in the reference `.fai`; unknown contigs abort with the BED file and offending names.
 - Coordinates must be non-negative and increasing; `sort-bed` rejects negative or reversed intervals.
-- Intervals extending past the contig end are not clamped. Keep them within the reference contig lengths.
+- Intervals extending past the contig end are rejected by consensus; they are not clipped. Keep them within the reference contig lengths.
 - `include_bed` restricts coverage and calling to the listed regions.
 - `exclude_bed` is subtracted from the coverage BED after `coverage.min_coverage` is applied.
 

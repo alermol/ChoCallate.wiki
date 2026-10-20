@@ -9,7 +9,7 @@ Consensus is generated per sample over every position of that sample's coverage 
 - Each record contributes votes for its own `(REF, ALT)` alleles. Atomised records with different REF alleles at the same position (for example a SNP `A>G` and a deletion `AT>A`) remain distinct.
 - Split records whose ALT copies exceed the caller's ploidy are inconsistent (for example `1/1` plus `0/1` in a diploid) and make that caller abstain.
 - Alleles are keyed by REF and ALT sequences, so deletions that share an anchor ALT but have different REF lengths are distinct candidates.
-- Low-quality records are kept with `FILTER=LowQual` instead of being removed. A caller that saw a variant therefore cannot be mistaken for a reference vote.
+- Low-quality records are kept with `FILTER=LowQual` instead of being removed. Under the default `consensus.filtered_vote: "abstain"`, a caller that saw a variant cannot be mistaken for a reference vote.
 
 ## Two-stage voting
 
