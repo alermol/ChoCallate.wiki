@@ -40,10 +40,11 @@ This page describes the repository layout, process conventions and release check
 | `bin/check_bam_reference.py` | Compare BAM `@SQ` names/lengths and `M5` checksums with the reference |
 | `bin/check_contig_lengths.py` | Reject contigs above 2^31-1 bp |
 | `bin/mapping_stats.py` | Build `mapping_summary.tsv` from flagstat/stats/idxstats |
-| `bin/generate_consensus.py` | Consensus caller and writer (pure pysam or Cython accelerator) |
+| `bin/generate_consensus.py` | Consensus caller and writer (pure pysam or Cython accelerator), including `--variants_only` and `--bcf_compression` |
+| `bin/consensus_accel.pyx` | Cython pileup tally, BCF writer and reference-block writer |
 | `bin/build_consensus_accel.py` | Build the optional Cython extension |
 | `bin/merge_bcf_tree.py` | Chunked FIFO merge with `bcftools merge --gvcf` |
-| `bin/merge_outputs.sh` | Production merge/export chain |
+| `bin/merge_outputs.sh` | Production merge/export chain with parallel input BCF indexing |
 | `bin/drop_refonly_duplicates.py` | Remove redundant reference-only records after split and preserve hom-reference sample values |
 | `bin/merge_cho_headers.py` | Aggregate `##ChoCallate=` metadata for merged output |
 | `bin/stage_cleanup.sh` | Success-only cleanup of staged inputs and `$TMPDIR` |
@@ -89,7 +90,7 @@ Run `python bin/build_consensus_accel.py` first to exercise the accelerated cons
 
 1. Run pytest and nf-test; re-record snapshots only for intentional output changes.
 2. Run `ruff check .`, `nextflow lint .` and `actionlint`.
-3. Update `manifest.version` in `nextflow.config` and the `CHANGELOG.md` entry.
+3. Update `manifest.version` in `nextflow.config`, `version` and `date-released` in `CITATION.cff`, and the `CHANGELOG.md` entry.
 4. Confirm the default output still contains all covered sites, including monomorphic positions.
 5. Build the Docker image and verify the accelerator import and offline plugin resolution.
 6. Do not combine `output.publish_mode: "link"` with cleanup when publishing linked results.

@@ -22,6 +22,8 @@ BAM   -> PREPARE_BAM ───────────────────�
    REPORT_DROPPED_SAMPLES (independent output)
           │
           ├─ output.type = "single": MERGE_OUTPUTS -> EXPORT_OUTPUT
+          ├─ output.type = "both":   MERGE_OUTPUTS -> EXPORT_OUTPUT (merged)
+          │                          GENERATE_CONSENSUS -> EXPORT_OUTPUT (per sample)
           └─ output.type = "sample": EXPORT_OUTPUT per sample
 ```
 
@@ -39,8 +41,8 @@ BAM   -> PREPARE_BAM ───────────────────�
 | Calling | `CALLING_BCFTOOLS`, `CALLING_FREEBAYES`, `CALLING_GATK` | `process_medium` / `process_high` | one BCF per caller and sample |
 | Consensus | `GENERATE_CONSENSUS` | `process_medium` | `<sample>.bcf` |
 | Dropped samples | `REPORT_DROPPED_SAMPLES` | `process_low` | `dropped_samples.txt` |
-| Merge | `MERGE_OUTPUTS` | `process_medium` | internal `consensus.bcf` |
-| Export | `EXPORT_OUTPUT` | `process_medium` | final BCF or VCF |
+| Merge | `MERGE_OUTPUTS` | `process_medium` | internal `consensus.bcf` for `"single"` and `"both"` |
+| Export | `EXPORT_OUTPUT` | `process_medium` | final merged and/or per-sample BCF or VCF |
 
 ## Major branches
 
@@ -48,8 +50,8 @@ BAM   -> PREPARE_BAM ───────────────────�
 - `mapping.mapper` selects one mapper; exactly one mapping process runs for FASTQ input.
 - `calling.callers` selects any non-empty subset of bcftools, FreeBayes and GATK.
 - `coverage.on_empty: "skip"` removes samples with an empty coverage BED before scattering; `"fail"` aborts.
-- `output.type: "single"` runs `MERGE_OUTPUTS` and then one `EXPORT_OUTPUT`; `"sample"` exports every per-sample BCF independently.
-- Per-sample output with `output.remove_invariant: true` writes variants only during consensus because the export would discard reference records anyway.
+- `output.type: "single"` runs `MERGE_OUTPUTS` and then one `EXPORT_OUTPUT`; `"sample"` exports every per-sample BCF independently; `"both"` merges and exports the multi-sample file while also exporting every per-sample BCF under `per_sample/`.
+- Per-sample output with `output.remove_invariant: true` writes variants only during consensus because the export would discard reference records anyway. This applies to `output.type: "sample"`; with `"both"`, consensus still writes reference records because the merge needs them.
 
 ## Shared conventions
 

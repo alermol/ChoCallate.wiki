@@ -1,6 +1,6 @@
 # Merge strategies and testing
 
-When `output.type: "single"`, ChoCallate merges the per-sample consensus BCFs into one multi-sample file in `MERGE_OUTPUTS`. `MERGE_OUTPUTS` delegates the merge chain to `bin/merge_outputs.sh`. A single sample bypasses the tree merge; two or more samples use a chunked merge through named FIFOs.
+When `output.type` is `"single"` or `"both"`, ChoCallate merges the per-sample consensus BCFs into one multi-sample file in `MERGE_OUTPUTS`. With `"both"`, the same per-sample BCFs are also exported individually under `per_sample/`. `MERGE_OUTPUTS` delegates the merge chain to `bin/merge_outputs.sh`. A single sample bypasses the tree merge; two or more samples use a chunked merge through named FIFOs.
 
 ## Merge chain
 
@@ -8,7 +8,7 @@ When `output.type: "single"`, ChoCallate merges the per-sample consensus BCFs in
 
 1. For one input BCF: optional `SamplesDropped` header patch, then the same invariant/join/fill-tags pipeline and BCF/VCF output.
 2. For two or more inputs:
-   - index every input BCF;
+   - index every input BCF in parallel (see below);
    - build the merged `##ChoCallate=` header with `merge_cho_headers.py`;
    - merge with `merge_bcf_tree.py --gvcf` through named pipes;
    - split multi-allelic records with `bcftools norm -m -any`;
@@ -18,6 +18,12 @@ When `output.type: "single"`, ChoCallate merges the per-sample consensus BCFs in
 3. `EXPORT_OUTPUT` applies `output.format`, `output.remove_invariant` and `output.split_multiallelic` for the final published file.
 
 The internal merged file is always BCF.
+
+## Parallel input indexing
+
+For two or more inputs, `merge_outputs.sh` indexes every BCF before building the merged header. Indexing runs under GNU `parallel` with `-j consensus.cpu`, and each job uses `bcftools index --threads 1 -f --csi`, so the files are indexed concurrently without oversubscribing the task. An exported helper keeps the `--bcftools` path and file names intact even when they contain spaces. `--halt now,fail=1` aborts the merge step on the first indexing failure.
+
+GNU `parallel` is installed by `environment.yaml` and bundled in the Docker image. It is also used by the calling and consensus stages.
 
 ## `bcftools merge --gvcf`
 
@@ -52,7 +58,7 @@ For two or more samples, inputs are merged in two levels. Chunk outputs stream t
 
 ## Open-file limit
 
-Before the first task, the pipeline checks the soft open-file limit when `output.type: "single"`. The required descriptor count is computed from the sample count N and `consensus.cpu` P:
+Before the first task, the pipeline checks the soft open-file limit when `output.type` is `"single"` or `"both"`. The required descriptor count is computed from the sample count N and `consensus.cpu` P:
 
 ```text
 chunks         = min(max(P, 1), N)

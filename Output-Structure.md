@@ -10,8 +10,12 @@ ChoCallate writes published results into `output.directory` (default: `ChoCallat
 | `"single"` | `"vcf"` | `<outdir>/consensus.vcf.gz` |
 | `"sample"` | `"bcf"` | `<outdir>/per_sample/<sample_id>.bcf` |
 | `"sample"` | `"vcf"` | `<outdir>/per_sample/<sample_id>.vcf.gz` |
+| `"both"` | `"bcf"` | `<outdir>/consensus.bcf` and `<outdir>/per_sample/<sample_id>.bcf` |
+| `"both"` | `"vcf"` | `<outdir>/consensus.vcf.gz` and `<outdir>/per_sample/<sample_id>.vcf.gz` |
 
 VCF output is bgzip-compressed. A VCF request does not change the internal representation: per-sample and merged files are BCF until `EXPORT_OUTPUT`.
+
+With `output.type: "both"`, the merged multi-sample file and the per-sample files are written in one run. Both layouts receive the same `output.format`, `output.remove_invariant` and `output.split_multiallelic` settings.
 
 ## Always published
 
@@ -53,7 +57,7 @@ The genotype at each position is decided by the two-stage voting model described
 Each consensus file carries one structured `##ChoCallate=` line with the applied settings, for example:
 
 ```text
-##ChoCallate=<Version=4.0.0,Threshold=2,Callers="bcftools,gatk",Rule=two-stage,Tie=nocall,AbsentVote=ref,FilteredVote=abstain,ReferenceBlocks=True,Accel=false>
+##ChoCallate=<Version=4.1.2,Threshold=2,Callers="bcftools,gatk",Rule=two-stage,Tie=nocall,AbsentVote=ref,FilteredVote=abstain,ReferenceBlocks=True,Accel=false>
 ```
 
 Additional fields:

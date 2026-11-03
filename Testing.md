@@ -8,7 +8,7 @@ conda activate ChoCallate
 
 ## pytest
 
-The Python regression suite builds small pysam fixtures in code and exercises the pure-pysam and Cython consensus paths, BAM post-processing, merge, validation, resources, retries, resume/cache and cleanup.
+The Python regression suite builds small pysam fixtures in code and exercises the pure-pysam and Cython consensus paths, BAM post-processing, merge (including parallel input indexing), validation, resources, retries, resume/cache and cleanup.
 
 ```bash
 pytest -q tests/python
@@ -45,7 +45,7 @@ To verify snapshots without recording new ones, use CI mode:
 nf-test test --ci
 ```
 
-`--verbose` shows Nextflow output while tests run. The pipeline cases cover merged and per-sample output, all-sites consensus, caller headers, caller failure modes, empty coverage, missing indexes and index staging with `stageInMode: copy`; module tests additionally cover gVCF block export and the merge chain.
+`--verbose` shows Nextflow output while tests run. The pipeline cases cover merged, per-sample and `"both"` output, all-sites consensus, caller headers, caller failure modes, empty coverage, missing indexes and index staging with `stageInMode: copy`; module tests additionally cover gVCF block export and the merge chain. The merge tests also check that input BCF indexing overlaps when `consensus.cpu` is greater than one.
 
 ## Lint
 

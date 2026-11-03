@@ -35,7 +35,7 @@ See [Consensus model](Consensus-Model#caller-failures-and-degraded-mode) for the
 
 ## Merge file descriptors
 
-For `output.type: "single"` the pipeline checks the soft open-file limit before the first task. The required descriptor count is computed from the sample count and `consensus.cpu`. If the limit is too low, the run aborts with the required value:
+For `output.type: "single"` or `"both"` the pipeline checks the soft open-file limit before the first task. The required descriptor count is computed from the sample count and `consensus.cpu`. If the limit is too low, the run aborts with the required value:
 
 ```bash
 ulimit -n
@@ -69,6 +69,10 @@ Inspect the caller task logs and `extra_args`. With `calling.allow_caller_failur
 ### `Too many open files` during merge
 
 Raise `ulimit -n`, or lower `consensus.cpu` so fewer merge chunks and FIFOs are opened. The preflight check reports the required value.
+
+### `parallel: command not found` during merge
+
+GNU `parallel` is used to index input BCFs and to run calling and consensus jobs. Install it in the active environment; the ChoCallate Conda environment and Docker image already include it.
 
 ### `WARN: Unrecognized config option 'boost.cleanup'`
 

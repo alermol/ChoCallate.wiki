@@ -8,6 +8,7 @@ ChoCallate is tested on Linux; macOS and Windows are not currently tested. The r
 - Conda (Miniconda/Anaconda) or Mamba
 - Git
 - Nextflow `>=26.04.6` (installed by `environment.yaml`)
+- GNU `parallel` (installed by `environment.yaml`; used by calling, consensus and merge)
 
 Nextflow resolves the `nf-boost` and `nf-schema` plugins on first use. For an offline Conda installation, install the pinned versions once on a connected machine with `nextflow plugin install nf-schema@3.0.0` and `nextflow plugin install nf-boost@0.8.0`.
 
@@ -20,7 +21,7 @@ conda env create -y -f environment.yaml --no-default-packages
 conda activate ChoCallate
 ```
 
-Optionally build the Cython accelerator for `bin/generate_consensus.py`. The Docker image builds it automatically; without it, the consensus step falls back to an equivalent pure-pysam implementation.
+Optionally build the Cython accelerator for `bin/generate_consensus.py`. The Docker image builds it automatically; without it, the consensus step falls back to an equivalent pure-pysam implementation. The accelerator also provides the `ReferenceBlockWriter` fast path for reference-only runs.
 
 ```bash
 python bin/build_consensus_accel.py

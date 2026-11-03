@@ -2,7 +2,7 @@
 
 [ChoCallate](https://github.com/alermol/ChoCallate) (Chorus of Callers) is a [Nextflow](https://www.nextflow.io/) pipeline for consensus-based variant calling. It maps FASTQ reads or accepts aligned BAMs, calls variants with bcftools, FreeBayes and GATK, and applies a configurable consensus rule to produce high-confidence SNVs and indels.
 
-This documentation targets ChoCallate 4.0.1.
+This documentation targets ChoCallate 4.1.2.
 
 ## Documentation
 
@@ -17,7 +17,7 @@ This documentation targets ChoCallate 4.0.1.
 - [Testing and CI](Testing)
 - [Developer guide](Developer-Guide)
 
-Source code, releases and changelog: [alermol/ChoCallate](https://github.com/alermol/ChoCallate) | [CHANGELOG](https://github.com/alermol/ChoCallate/blob/develop/CHANGELOG.md).
+Source code, releases and changelog: [alermol/ChoCallate](https://github.com/alermol/ChoCallate) | [CHANGELOG](https://github.com/alermol/ChoCallate/blob/main/CHANGELOG.md).
 
 ## Pipeline at a glance
 
@@ -32,6 +32,6 @@ Source code, releases and changelog: [alermol/ChoCallate](https://github.com/ale
 
 **Inputs:** FASTQ (paired-end, single-end or mixed) or a pre-aligned BAM; a plain or bgzip-compressed reference FASTA; mapper indexes for FASTQ input; optional include/exclude BED files.
 
-**Outputs:** one merged or per-sample consensus BCF/VCF, mapping statistics, `dropped_samples.txt`, and standard Nextflow reports. All covered sites are written by default, including monomorphic positions.
+**Outputs:** one merged consensus BCF/VCF, one BCF/VCF per sample under `per_sample/`, or both; mapping statistics, `dropped_samples.txt`, and standard Nextflow reports. All covered sites are written by default, including monomorphic positions.
 
 Start with [Installing ChoCallate](Installing-ChoCallate), then configure a run with the [CLI reference](CLI-Reference). See [Output structure](Output-Structure) for the exact files, header metadata and FORMAT/INFO fields.

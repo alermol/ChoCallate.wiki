@@ -43,6 +43,7 @@ Hom-reference calls of any ploidy vote reference. A no-call is not a hom-referen
 
 - Every covered position with a reference or variant consensus is written by default.
 - `output.remove_invariant: true` drops reference-only records at export.
+- For `output.type: "sample"` with `output.remove_invariant: true`, the pipeline passes `--variants_only` and no reference records are written during consensus.
 - Positions whose reference base is an IUPAC ambiguity code (N included), or whose caller allele contains one, are omitted because they cannot be represented with an unambiguous REF allele.
 - Consensus no-calls are omitted because there is no genotype to report.
 - Reference positions use the gVCF-style `ALT="<*>"` representation. See [Output structure](Output-Structure#reference-representation).
@@ -63,4 +64,8 @@ After a variant record, the walk advances one base at a time, so caller records 
 
 `generate_consensus.py` streams one cursor per caller BCF instead of materialising all records of a coverage span. Positions without a caller record take a fast path; BED intervals are grouped into spans that share one pileup iterator; and FORMAT/AD counts use bulk pileup accessors.
 
-An optional Cython accelerator (`bin/build_consensus_accel.py`, built automatically in the Docker image) drives the pileup and writes records through htslib. Without it, an equivalent pure-pysam implementation is used and produces the same records.
+An optional Cython accelerator (`bin/build_consensus_accel.py`, built automatically in the Docker image) drives the pileup and writes records through htslib. Its `ReferenceBlockWriter` handles entire reference-only runs, including pileup walking, support tallying and gVCF block writing, without entering Python per base. `--variants_only`, which the pipeline sets for `output.type: "sample"` with `output.remove_invariant: true`, jumps directly between caller records instead of visiting every reference position. Without the accelerator an equivalent pure-pysam implementation is used and produces the same records.
+
+On a 2 Mbp / ~20x synthetic benchmark, the accelerator made the default reference-block path about **2x faster**, the no-reference-block path about **1.6x faster** and `--variants_only` about **1.2x faster**. Actual gains depend on coverage, variant density and BAM complexity.
+
+`--bcf_compression` (0-9, default `6`) sets the compression level of the intermediate BCF chunks written by `generate_consensus.py`. Lower levels write faster but produce larger chunks; because `bcftools concat --naive` preserves chunk compression, the published BCF can also be larger. It is a direct script option, not a Nextflow parameter, so the pipeline uses the default.
