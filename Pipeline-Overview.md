@@ -51,7 +51,8 @@ BAM   -> PREPARE_BAM ───────────────────�
 - `calling.callers` selects any non-empty subset of bcftools, FreeBayes and GATK.
 - `coverage.on_empty: "skip"` removes samples with an empty coverage BED before scattering; `"fail"` aborts.
 - `output.type: "single"` runs `MERGE_OUTPUTS` and then one `EXPORT_OUTPUT`; `"sample"` exports every per-sample BCF independently; `"both"` merges and exports the multi-sample file while also exporting every per-sample BCF under `per_sample/`.
-- Per-sample output with `output.remove_invariant: true` writes variants only during consensus because the export would discard reference records anyway. This applies to `output.type: "sample"`; with `"both"`, consensus still writes reference records because the merge needs them.
+- Per-sample output with an effective per-sample `remove_invariant: true` (`output.per_sample.remove_invariant`, falling back to `output.remove_invariant`) writes variants only during consensus because the export would discard reference records anyway. This applies to `output.type: "sample"`; with `"both"`, consensus still writes reference records because the merge needs them.
+- With `output.type: "both"`, `output.merged` and `output.per_sample` set `remove_invariant` and `split_multiallelic` for each layout independently; `null` inherits the top-level value.
 
 ## Shared conventions
 

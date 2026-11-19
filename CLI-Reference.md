@@ -51,14 +51,31 @@ output:
 | `output.directory` | `"ChoCallate_output"` | path | Published results. Nextflow reports are configured under this directory in `nextflow.config`; a params-file override does not move them. |
 | `output.type` | `"single"` | `"single"`, `"sample"`, `"both"` | One merged multi-sample file, one file per sample under `per_sample/`, or both. |
 | `output.format` | `"bcf"` | `"bcf"`, `"vcf"` | VCF is bgzip-compressed. Internals are always BCF. |
-| `output.remove_invariant` | `false` | boolean | `false` keeps monomorphic/reference sites. `true` drops them at export. |
-| `output.split_multiallelic` | `false` | boolean | Keep one record per ALT instead of re-joining multi-allelic sites. |
+| `output.remove_invariant` | `false` | boolean | Default for both layouts. `false` keeps monomorphic/reference sites. `true` drops them at export. |
+| `output.split_multiallelic` | `false` | boolean | Default for both layouts. Keep one record per ALT instead of re-joining multi-allelic sites. |
+| `output.merged.remove_invariant` | `null` | boolean, `null` | Merged-file override. `null` inherits `output.remove_invariant`. |
+| `output.merged.split_multiallelic` | `null` | boolean, `null` | Merged-file override. `null` inherits `output.split_multiallelic`. |
+| `output.per_sample.remove_invariant` | `null` | boolean, `null` | Per-sample override. `null` inherits `output.remove_invariant`. |
+| `output.per_sample.split_multiallelic` | `null` | boolean, `null` | Per-sample override. `null` inherits `output.split_multiallelic`. |
 | `output.compress_reference_blocks` | `true` | boolean | Collapse runs of hom-reference positions into multi-base gVCF blocks with `INFO/END`. |
 | `output.publish_mode` | `"copy"` | `"copy"`, `"link"` | `copy` writes independent files; `link` points into the work directory and requires it to be retained. |
 
-`EXPORT_OUTPUT` is the only stage that applies `output.format` and `output.split_multiallelic`. It also applies `output.remove_invariant` at export. For `output.type: "sample"` with `output.remove_invariant: true`, consensus skips writing reference records earlier because the export would discard them anyway; `"both"` still writes them because the merge needs them. `GENERATE_CONSENSUS` and `MERGE_OUTPUTS` always write internal BCF.
+`EXPORT_OUTPUT` is the only stage that applies `output.format`, `output.remove_invariant` and `output.split_multiallelic`. It resolves both record settings for the layout it publishes: `output.merged` for the merged file and `output.per_sample` for files under `per_sample/`. For `output.type: "sample"` with an effective per-sample `remove_invariant: true`, consensus skips writing reference records earlier because the export would discard them anyway; `"both"` still writes them because the merge needs them. `GENERATE_CONSENSUS` and `MERGE_OUTPUTS` always write internal BCF.
 
-With `output.type: "both"`, `MERGE_OUTPUTS` builds the merged file and `EXPORT_OUTPUT` runs once for it and once per sample under `per_sample/`. Both layouts receive the same `output.format`, `output.remove_invariant` and `output.split_multiallelic` settings.
+With `output.type: "both"`, `MERGE_OUTPUTS` builds the merged file and `EXPORT_OUTPUT` runs once for it and once per sample under `per_sample/`. Both layouts receive the same `output.format`, but each layout resolves `remove_invariant` and `split_multiallelic` separately. For example:
+
+```yaml
+output:
+  type: "both"
+  remove_invariant: false
+  split_multiallelic: false
+  merged:
+    remove_invariant: false
+  per_sample:
+    remove_invariant: true
+```
+
+Here the merged file keeps monomorphic sites while the per-sample files drop them. A `null` scoped value inherits the top-level setting.
 
 ## Resource parameters
 

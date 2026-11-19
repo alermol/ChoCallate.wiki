@@ -15,7 +15,7 @@ When `output.type` is `"single"` or `"both"`, ChoCallate merges the per-sample c
    - run `drop_refonly_duplicates.py` to remove a redundant reference-only record at positions where another sample has a real variant and to preserve hom-reference sample values on the surviving split records;
    - apply the invariant filter, the multi-allelic join/split, `bcftools +fill-tags` and the `##ChoCallate=` header;
    - write BCF or bgzip-compressed VCF.
-3. `EXPORT_OUTPUT` applies `output.format`, `output.remove_invariant` and `output.split_multiallelic` for the final published file.
+3. `EXPORT_OUTPUT` applies `output.format` and the layout's resolved `remove_invariant` and `split_multiallelic` settings for the final published file (`output.merged` for the merged file, `output.per_sample` for per-sample files).
 
 The internal merged file is always BCF.
 
@@ -29,14 +29,14 @@ GNU `parallel` is installed by `environment.yaml` and bundled in the Docker imag
 
 Reference positions are represented as gVCF-style `ALT="<*>"` records. Merging with `--gvcf` lets `bcftools` map a hom-reference sample's non-reference depth onto another sample's real ALT, so `FORMAT/AD` is not fabricated as zero. `drop_refonly_duplicates.py` removes the reference-only record that the split leaves at a variant position while keeping genuine monomorphic sites.
 
-With the default `output.remove_invariant: false`, the merged output keeps monomorphic sites. Setting `output.remove_invariant: true` drops reference-only records at export.
+The merged output uses `output.merged.remove_invariant`, which inherits `output.remove_invariant` when `null`. With the default `false`, the merged output keeps monomorphic sites; `true` drops reference-only records at export.
 
 ## Multi-allelic output
 
 The internal merge always splits multi-allelic records so each ALT is represented separately. At export:
 
-- `output.split_multiallelic: false` re-joins ALT records at the same position with `bcftools norm -m +any`.
-- `output.split_multiallelic: true` keeps one record per ALT.
+- `output.merged.split_multiallelic: false` (the default, inherited from `output.split_multiallelic`) re-joins ALT records at the same position with `bcftools norm -m +any`.
+- `output.merged.split_multiallelic: true` keeps one record per ALT.
 
 ## Chunked pipe merge
 

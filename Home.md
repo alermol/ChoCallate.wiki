@@ -2,7 +2,7 @@
 
 [ChoCallate](https://github.com/alermol/ChoCallate) (Chorus of Callers) is a [Nextflow](https://www.nextflow.io/) pipeline for consensus-based variant calling. It maps FASTQ reads or accepts aligned BAMs, calls variants with bcftools, FreeBayes and GATK, and applies a configurable consensus rule to produce high-confidence SNVs and indels.
 
-This documentation targets ChoCallate 4.1.2.
+This documentation targets ChoCallate 4.2.0.
 
 ## Documentation
 

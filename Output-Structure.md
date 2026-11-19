@@ -15,7 +15,7 @@ ChoCallate writes published results into `output.directory` (default: `ChoCallat
 
 VCF output is bgzip-compressed. A VCF request does not change the internal representation: per-sample and merged files are BCF until `EXPORT_OUTPUT`.
 
-With `output.type: "both"`, the merged multi-sample file and the per-sample files are written in one run. Both layouts receive the same `output.format`, `output.remove_invariant` and `output.split_multiallelic` settings.
+With `output.type: "both"`, the merged multi-sample file and the per-sample files are written in one run. Both layouts receive the same `output.format`, but each resolves `remove_invariant` and `split_multiallelic` separately through `output.merged` and `output.per_sample`. The top-level values remain the defaults; a `null` scoped value inherits them.
 
 ## Always published
 
@@ -28,8 +28,12 @@ Nextflow also writes `pipeline_report.html`, `timeline_report.html` and `trace.t
 
 | Parameter | Default | Effect |
 | --- | --- | --- |
-| `output.remove_invariant` | `false` | `false` keeps monomorphic/reference sites. `true` drops reference-only records at export. |
-| `output.split_multiallelic` | `false` | `false` re-joins split ALT records at export. `true` keeps one record per ALT. |
+| `output.remove_invariant` | `false` | Default for both layouts. `false` keeps monomorphic/reference sites. `true` drops reference-only records at export. |
+| `output.split_multiallelic` | `false` | Default for both layouts. `false` re-joins split ALT records at export. `true` keeps one record per ALT. |
+| `output.merged.remove_invariant` | `null` | Merged-file override. `null` inherits `output.remove_invariant`. |
+| `output.merged.split_multiallelic` | `null` | Merged-file override. `null` inherits `output.split_multiallelic`. |
+| `output.per_sample.remove_invariant` | `null` | Per-sample override. `null` inherits `output.remove_invariant`. |
+| `output.per_sample.split_multiallelic` | `null` | Per-sample override. `null` inherits `output.split_multiallelic`. |
 | `output.compress_reference_blocks` | `true` | Collapse consecutive hom-reference positions into multi-base gVCF blocks with `INFO/END`. |
 | `output.publish_mode` | `"copy"` | `copy` writes independent files; `link` creates symbolic links into the work directory. |
 
@@ -57,7 +61,7 @@ The genotype at each position is decided by the two-stage voting model described
 Each consensus file carries one structured `##ChoCallate=` line with the applied settings, for example:
 
 ```text
-##ChoCallate=<Version=4.1.2,Threshold=2,Callers="bcftools,gatk",Rule=two-stage,Tie=nocall,AbsentVote=ref,FilteredVote=abstain,ReferenceBlocks=True,Accel=false>
+##ChoCallate=<Version=4.2.0,Threshold=2,Callers="bcftools,gatk",Rule=two-stage,Tie=nocall,AbsentVote=ref,FilteredVote=abstain,ReferenceBlocks=True,Accel=false>
 ```
 
 Additional fields:
